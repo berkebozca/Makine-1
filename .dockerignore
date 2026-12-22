@@ -1,0 +1,12 @@
+node_modules
+dist
+build
+release
+desktop
+tools
+.git
+.env
+*.log
+public/models/mp_local
+public/mp-viewer.html
+start.bat

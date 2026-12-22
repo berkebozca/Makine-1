@@ -1,0 +1,29 @@
+# Bağımlılıklar
+node_modules/
+
+# Electron / Windows derleme çıktıları ve önbellek
+dist/
+build/
+release/
+out/
+*.exe
+*.msi
+*.blockmap
+
+# Ortam değişkenleri ve gizli anahtarlar (KESİNLİKLE YÜKLENMEZ)
+.env
+.env.local
+.env.*.local
+
+# Log ve geçici dosyalar
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Yerel test / üçüncü parti yerel varlıklar (GitHub'a ve dağıtım paketine dahil edilmez)
+public/models/mp_local/
+public/mp-viewer.html
+tools/extract_local_assets.py
+tools/extract_full_body.py

@@ -1,0 +1,66 @@
+{
+  "name": "makine-partisi",
+  "version": "0.2.0",
+  "description": "Makine Partisi — 5 kişilik internet tabanlı endüstriyel korku parti oyunu",
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "server": "node server/index.js",
+    "desktop:dev": "electron .",
+    "build:win": "electron-builder --win portable nsis --x64",
+    "build:win:portable": "electron-builder --win portable --x64"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "three": "^0.170.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.makinepartisi.game",
+    "productName": "Makine Partisi",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop/**/*",
+      "server/**/*",
+      "public/**/*",
+      "!public/models/mp_local/**",
+      "!public/mp-viewer.html",
+      "!tools/**",
+      "!dist/**",
+      "!render.yaml",
+      "!Dockerfile",
+      "!fly.toml",
+      "!.dockerignore",
+      "!.env*",
+      "!start.bat"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        },
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Makine-Partisi-Portable-${version}-x64.exe"
+    },
+    "nsis": {
+      "artifactName": "Makine-Partisi-Setup-${version}-x64.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  }
+}
