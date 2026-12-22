@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<title>MP Model Doğrulama</title>
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three-jsm/" } }</script>
+<style>
+  body { margin: 0; background: #111; color: #cfe6d1; font: 12px Consolas, monospace; overflow: hidden; }
+  #ui { position: fixed; top: 8px; left: 8px; background: rgba(0,0,0,.75); padding: 10px; border: 1px solid #3a6; max-width: 360px; }
+  button, select { font: inherit; margin: 2px; background: #142; color: #cfe; border: 1px solid #3a6; padding: 4px 6px; }
+  pre { white-space: pre-wrap; max-height: 260px; overflow: auto; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div><b>MP KARAKTER DOĞRULAMA</b></div>
+  <div>Animasyon: <select id="anim"></select></div>
+  <div>Kozmetik: <select id="cos"><option value="">(yok)</option></select></div>
+  <div>Tulum: <select id="suit"><option value="">(orijinal)</option><option>blue</option><option>green</option><option>purple</option><option>red</option><option>yellow</option></select></div>
+  <pre id="log">yükleniyor...</pre>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const COSMETICS = ['beer_hat','cap_blade','drill_sgt_hat','glasses_sunglasses','hard_hat','maska_helmet','reading_glasses','rubiks_cube','tophat','traffic_cone'];
+const log = (s) => { document.getElementById('log').textContent += '\n' + s; };
+document.getElementById('log').textContent = '';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a2e2b);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x333333, 1.6));
+const dl = new THREE.DirectionalLight(0xffffff, 2); dl.position.set(3, 6, 5); scene.add(dl);
+scene.add(new THREE.GridHelper(20, 20, 0x446644, 0x223322));
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+
+const loader = new GLTFLoader();
+const gltf = await loader.loadAsync('/models/mp_local/character.glb');
+const model = gltf.scene;
+scene.add(model);
+
+const box = new THREE.Box3().setFromObject(model);
+const size = box.getSize(new THREE.Vector3());
+const center = box.getCenter(new THREE.Vector3());
+log('BBOX min=' + box.min.toArray().map(v=>v.toFixed(2)) + ' max=' + box.max.toArray().map(v=>v.toFixed(2)));
+log('SIZE ' + size.toArray().map(v=>v.toFixed(2)));
+
+const bones = []; const meshes = [];
+let hatBone = null;
+model.traverse((o) => {
+  if (o.isBone) { bones.push(o.name); if (o.name === 'hat') hatBone = o; }
+  if (o.isMesh) meshes.push(o.name + (o.isSkinnedMesh ? '[skinned]' : '') + ' mat=' + [].concat(o.material).map(m => m.name + (m.map ? '(tex)' : '')).join(','));
+});
+log('MESHES: ' + meshes.join(' | '));
+log('BONES(' + bones.length + '): ' + bones.join(','));
+
+const mixer = new THREE.AnimationMixer(model);
+const clips = [...gltf.animations];
+for (const url of ['/models/mp_local/sitting_poses.glb', '/models/mp_local/crawl_anims.glb']) {
+  const g = await loader.loadAsync(url);
+  for (const c of g.animations) if (!clips.find(x => x.name === c.name)) clips.push(c);
+}
+log('ANIMS: ' + clips.map(c => c.name + '(' + c.duration.toFixed(2) + 's)').join(', '));
+
+const animSel = document.getElementById('anim');
+clips.forEach(c => animSel.add(new Option(c.name, c.name)));
+let action = null;
+function play(name) {
+  if (action) action.stop();
+  action = mixer.clipAction(clips.find(c => c.name === name));
+  action.play();
+}
+animSel.onchange = () => play(animSel.value);
+const idle = clips.find(c => c.name === 'standing idle') ? 'standing idle' : clips[0].name;
+animSel.value = idle; play(idle);
+
+const cosSel = document.getElementById('cos');
+COSMETICS.forEach(c => cosSel.add(new Option(c, c)));
+let cosObj = null;
+cosSel.onchange = async () => {
+  if (cosObj) { cosObj.parent.remove(cosObj); cosObj = null; }
+  if (!cosSel.value || !hatBone) return;
+  const g = await loader.loadAsync('/models/mp_local/cosmetics/' + cosSel.value + '.glb');
+  cosObj = g.scene;
+  hatBone.add(cosObj);
+  log('COSMETIC ' + cosSel.value + ' attached to hat bone');
+};
+
+const texLoader = new THREE.TextureLoader();
+let origMap = null;
+document.getElementById('suit').onchange = (e) => {
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) {
+      if (m.name !== 'base clothing') continue;
+      if (!origMap) origMap = m.map;
+      if (!e.target.value) { m.map = origMap; m.needsUpdate = true; return; }
+      const t = texLoader.load('/models/mp_local/suits/' + e.target.value + '.png');
+      t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
+      m.map = t; m.needsUpdate = true;
+    }
+  });
+};
+
+camera.position.set(center.x, center.y, center.z + size.y * 2.2);
+controls.target.copy(center);
+window.__mp = { bbox: [box.min.toArray(), box.max.toArray()], bones, meshes, anims: clips.map(c => c.name), hatBone: !!hatBone };
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => { mixer.update(clock.getDelta()); controls.update(); renderer.render(scene, camera); });
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+</script>
+</body>
+</html>
