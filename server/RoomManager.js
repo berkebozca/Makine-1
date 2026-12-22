@@ -5,9 +5,13 @@ const crypto = require('crypto');
 const { StableFootingSim } = require('./StableFootingSim');
 const { MovingPlatformsSim } = require('./MovingPlatformsSim');
 const { HotBombSim } = require('./HotBombSim');
+const { WeaponRainSim } = require('./WeaponRainSim');
+const { DeadlyRicochetSim } = require('./DeadlyRicochetSim');
+const { MazeSurvivalSim } = require('./MazeSurvivalSim');
+const { LaserArenaSim } = require('./LaserArenaSim');
 
-const MINIGAME_ROTATION = ['stable_footing', 'moving_platforms', 'hot_bomb'];
-const VALID_SELECTIONS = ['rotation', 'stable_footing', 'moving_platforms', 'hot_bomb'];
+const MINIGAME_ROTATION = ['stable_footing', 'moving_platforms', 'hot_bomb', 'weapon_rain', 'deadly_ricochet', 'maze_survival', 'laser_arena'];
+const VALID_SELECTIONS = ['rotation', 'stable_footing', 'moving_platforms', 'hot_bomb', 'weapon_rain', 'deadly_ricochet', 'maze_survival', 'laser_arena'];
 
 const MAX_PLAYERS = 5;
 const RECONNECT_GRACE_SECONDS = 25;
@@ -189,7 +193,7 @@ class RoomManager {
         round: room.currentRound,
         totalRounds: room.rules.totalRounds,
         briefingDuration: room.phase === 'briefing' ? Math.max(0.2, room.phaseTimer) : 0,
-        snapshot: room.sim.getSnapshot(),
+        snapshot: room.sim.getSnapshot(true),
         participants,
       });
       if (room.phase === 'playing') {
@@ -570,6 +574,14 @@ class RoomManager {
       room.sim = new MovingPlatformsSim(participants, room.rules, onEv);
     } else if (gameType === 'hot_bomb') {
       room.sim = new HotBombSim(participants, room.rules, onEv);
+    } else if (gameType === 'weapon_rain') {
+      room.sim = new WeaponRainSim(participants, room.rules, onEv);
+    } else if (gameType === 'deadly_ricochet') {
+      room.sim = new DeadlyRicochetSim(participants, room.rules, onEv);
+    } else if (gameType === 'maze_survival') {
+      room.sim = new MazeSurvivalSim(participants, room.rules, onEv);
+    } else if (gameType === 'laser_arena') {
+      room.sim = new LaserArenaSim(participants, room.rules, onEv);
     } else {
       room.sim = new StableFootingSim(participants, room.rules, onEv);
     }
@@ -589,7 +601,7 @@ class RoomManager {
       round: room.currentRound,
       totalRounds: room.rules.totalRounds,
       briefingDuration: room.phaseTimer,
-      snapshot: room.sim.getSnapshot(),
+      snapshot: room.sim.getSnapshot(true),
       participants: participants.map((p) => ({
         id: p.id,
         slot: p.slot,

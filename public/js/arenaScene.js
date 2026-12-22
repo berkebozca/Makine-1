@@ -7,6 +7,10 @@ import * as THREE from 'three';
 import { getIndustrialTextures } from './textures.js';
 import { applyPS1Material } from './renderer.js';
 import { TestSubjectRig } from './character.js';
+import { buildWeaponRainPlatform, WeaponRainVisualController } from './weaponRainVisuals.js';
+import { buildDeadlyRicochetArena, DeadlyRicochetVisualController } from './deadlyRicochetVisuals.js';
+import { MazeVisualController } from './mazeVisuals.js';
+import { buildLaserArena, LaserArenaVisualController } from './laserArenaVisuals.js';
 
 const GRID_SIZE = 7;
 const TILE_SIZE = 2.0;
@@ -44,15 +48,38 @@ export class StableFootingArenaScene {
     this.bombHolderId = null;
     this.bombUrgency = 0;
 
+    this.shaftGroup = new THREE.Group();
     this.stableGroup = new THREE.Group();
     this.movingGroup = new THREE.Group();
     this.hotBombGroup = new THREE.Group();
-    this.scene.add(this.stableGroup, this.movingGroup, this.hotBombGroup);
+    this.weaponRainGroup = new THREE.Group();
+    this.ricochetGroup = new THREE.Group();
+    this.mazeGroup = new THREE.Group();
+    this.laserArenaGroup = new THREE.Group();
+    this.scene.add(
+      this.shaftGroup,
+      this.stableGroup,
+      this.movingGroup,
+      this.hotBombGroup,
+      this.weaponRainGroup,
+      this.ricochetGroup,
+      this.mazeGroup,
+      this.laserArenaGroup
+    );
+
+    this.mazeOverviewCam = true;
 
     this.buildShaftEnvironment();
     this.buildStableFootingGrid();
     this.buildMovingPlatformsArena();
     this.buildHotBombArena();
+    this.weaponRainGroup.add(buildWeaponRainPlatform(this.textures, mat));
+    this.weaponRainVisuals = new WeaponRainVisualController(this.scene);
+    this.ricochetGroup.add(buildDeadlyRicochetArena(this.textures, mat));
+    this.ricochetVisuals = new DeadlyRicochetVisualController(this.scene);
+    this.mazeVisuals = new MazeVisualController(this.mazeGroup);
+    this.laserArenaGroup.add(buildLaserArena(this.textures, mat));
+    this.laserVisuals = new LaserArenaVisualController(this.laserArenaGroup);
     this.setArenaMode('stable_footing');
   }
 
@@ -71,7 +98,7 @@ export class StableFootingArenaScene {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(38, 48), concreteMat);
       mesh.position.set(...w.pos);
       mesh.rotation.y = w.rotY;
-      this.scene.add(mesh);
+      this.shaftGroup.add(mesh);
     }
 
     const pillarPositions = [
@@ -86,11 +113,11 @@ export class StableFootingArenaScene {
     for (const [px, pz] of pillarPositions) {
       const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.35, 44, 1.35), steelMat);
       pillar.position.set(px, -4, pz);
-      this.scene.add(pillar);
+      this.shaftGroup.add(pillar);
 
       const band = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.5, 1.5), hazardMat);
       band.position.set(px, 0.5, pz);
-      this.scene.add(band);
+      this.shaftGroup.add(band);
     }
 
     // 4 Corner Warning Beacons
@@ -115,7 +142,7 @@ export class StableFootingArenaScene {
       bLight.position.set(0, 0.6, 0);
       beaconGroup.add(bLight);
 
-      this.scene.add(beaconGroup);
+      this.shaftGroup.add(beaconGroup);
       this.beacons.push({ group: beaconGroup, light: bLight, phase: cx + cz });
     }
 
@@ -126,11 +153,11 @@ export class StableFootingArenaScene {
     );
     abyssPlane.rotation.x = -Math.PI / 2;
     abyssPlane.position.y = -18;
-    this.scene.add(abyssPlane);
+    this.shaftGroup.add(abyssPlane);
 
     this.abyssGlow = new THREE.PointLight(0xe82e18, 22, 36, 1.0);
     this.abyssGlow.position.set(0, -12.5, 0);
-    this.scene.add(this.abyssGlow);
+    this.shaftGroup.add(this.abyssGlow);
 
     // Crisp overhead industrial lighting
     const hemi = new THREE.HemisphereLight(0x98b09a, 0x2a1a18, 0.95);
@@ -337,9 +364,24 @@ export class StableFootingArenaScene {
 
   setArenaMode(gameType) {
     this.gameType = gameType || 'stable_footing';
+    this.shaftGroup.visible = this.gameType !== 'maze_survival';
     this.stableGroup.visible = this.gameType === 'stable_footing';
     this.movingGroup.visible = this.gameType === 'moving_platforms';
     this.hotBombGroup.visible = this.gameType === 'hot_bomb';
+    this.weaponRainGroup.visible = this.gameType === 'weapon_rain';
+    this.ricochetGroup.visible = this.gameType === 'deadly_ricochet';
+    this.mazeGroup.visible = this.gameType === 'maze_survival';
+    this.laserArenaGroup.visible = this.gameType === 'laser_arena';
+    this.camera.far = this.gameType === 'maze_survival' ? 560 : 130;
+    this.camera.updateProjectionMatrix();
+    if (this.scene.fog) {
+      this.scene.fog.density = this.gameType === 'maze_survival' ? 0.011 : 0.02;
+    }
+  }
+
+  toggleMazeCameraMode() {
+    this.mazeOverviewCam = !this.mazeOverviewCam;
+    return this.mazeOverviewCam;
   }
 
   resetRound(participants, selfId, snapshot, gameType = 'stable_footing') {
@@ -348,6 +390,20 @@ export class StableFootingArenaScene {
     this.bombHolderId = null;
     this.bombUrgency = 0;
     this.setArenaMode(gameType || snapshot?.gameType || 'stable_footing');
+
+    if (this.weaponRainVisuals) {
+      this.weaponRainVisuals.clear(this.rigs);
+    }
+    if (this.ricochetVisuals) {
+      this.ricochetVisuals.clear();
+    }
+    if (this.mazeVisuals) {
+      this.mazeVisuals.clear();
+    }
+    if (this.laserVisuals) {
+      this.laserVisuals.clear();
+    }
+    this.mazeOverviewCam = true;
 
     for (const entry of this.rigs.values()) {
       this.scene.remove(entry.rig.root);
@@ -405,6 +461,10 @@ export class StableFootingArenaScene {
         dashTimer: 0,
         staggerTimer: 0,
         tauntTimer: 0,
+        swordSwingAnim: 0,
+        gunRecoilAnim: 0,
+        equipment: null,
+        respawning: false,
       });
     }
 
@@ -448,7 +508,18 @@ export class StableFootingArenaScene {
       entry.dashTimer = ps.dashTimer || 0;
       entry.staggerTimer = ps.staggerTimer || 0;
       entry.tauntTimer = ps.tauntTimer || 0;
-      entry.rig.root.visible = ps.alive || (this.gameType !== 'hot_bomb' && ps.y > -12);
+      entry.swordSwingAnim = ps.swordSwingAnim || 0;
+      entry.gunRecoilAnim = ps.gunRecoilAnim || 0;
+      entry.equipment = ps.equipment || null;
+      entry.respawning = !!ps.respawning;
+      entry.inMaze = ps.inMaze !== false;
+      entry.spectating = !!ps.spectating;
+      entry.pressedButton = !!ps.pressedButton;
+      if (this.gameType === 'maze_survival') {
+        entry.rig.root.visible = !!ps.alive && !!ps.inMaze;
+      } else {
+        entry.rig.root.visible = !!ps.alive && !ps.respawning;
+      }
     }
 
     // Mode 1: Stable Footing tiles
@@ -497,6 +568,26 @@ export class StableFootingArenaScene {
         pm.deck.scale.set(ps.halfW, 1, ps.halfD);
       }
     }
+
+    // Mode 4: Weapon Rain sky drops, bullets, held equipment & overhead status bars
+    if (this.gameType === 'weapon_rain' && this.weaponRainVisuals) {
+      this.weaponRainVisuals.applySnapshot(snap, this.rigs);
+    }
+
+    // Mode 5: Deadly Ricochet sawblades & laser launch telegraphs
+    if (this.gameType === 'deadly_ricochet' && this.ricochetVisuals) {
+      this.ricochetVisuals.applySnapshot(snap);
+    }
+
+    // Mode 6: Maze Survival walls, central button, start pads & A* zombies
+    if (this.gameType === 'maze_survival' && this.mazeVisuals) {
+      this.mazeVisuals.applySnapshot(snap, this.textures, mat);
+    }
+
+    // Mode 7: Laser Arena circular beams & shockwave rings
+    if (this.gameType === 'laser_arena' && this.laserVisuals) {
+      this.laserVisuals.applySnapshot(snap);
+    }
   }
 
   spawnSparks(x, y, z, count, colorHex, speedScale = 1.0) {
@@ -535,11 +626,55 @@ export class StableFootingArenaScene {
     } else if (ev.type === 'bomb_explode') {
       this.spawnSparks(ev.x, ev.y || 1.0, ev.z, 26, 0xff3b18, 2.0);
       this.spawnSparks(ev.x, ev.y || 1.0, ev.z, 18, 0xffcc33, 1.6);
+    } else if (ev.type === 'sword_swing' && this.weaponRainVisuals) {
+      this.weaponRainVisuals.spawnSlashArc(ev.x, ev.y || 1.0, ev.z, ev.yaw || 0);
+    } else if (ev.type === 'sword_hit') {
+      const col = this.goreLevel === 'high' ? 0xff2b22 : 0x5ee6ff;
+      this.spawnSparks(ev.x, ev.y || 1.0, ev.z, 14, col, 1.45);
+    } else if (ev.type === 'gun_fire' && this.weaponRainVisuals) {
+      this.weaponRainVisuals.triggerGunFlash(ev.id);
+      this.spawnSparks(ev.x, ev.y || 1.0, ev.z, 5, 0xffe066, 0.9);
+    } else if (ev.type === 'bullet_hit') {
+      this.spawnSparks(ev.x, ev.y || 1.0, ev.z, 12, 0xff7722, 1.4);
+    } else if (ev.type === 'shield_block') {
+      this.spawnSparks(ev.x, ev.y || 1.0, ev.z, 12, 0x48f5a2, 1.25);
+    } else if (ev.type === 'shield_break') {
+      this.spawnSparks(ev.x, ev.y || 1.0, ev.z, 24, 0x48f5a2, 1.9);
+      this.spawnSparks(ev.x, ev.y || 1.0, ev.z, 12, 0xffaa22, 1.5);
+    } else if (ev.type === 'item_pickup') {
+      this.spawnSparks(ev.x, 0.7, ev.z, 10, 0x5dff6b, 1.0);
+    } else if (ev.type === 'item_land') {
+      this.spawnSparks(ev.x, 0.15, ev.z, 7, 0xffcc44, 0.85);
+    } else if (ev.type === 'player_respawned') {
+      this.spawnSparks(ev.x, ev.y || 1.0, ev.z, 16, 0x5dff6b, 1.3);
+    } else if (ev.type === 'weapon_depleted') {
+      this.spawnSparks(ev.x, ev.y || 1.0, ev.z, 14, 0xffaa22, 1.3);
+    } else if (ev.type === 'blade_launch') {
+      this.spawnSparks(ev.x, 0.45, ev.z, 12, 0xff3b22, 1.4);
+    } else if (ev.type === 'blade_bounce') {
+      this.spawnSparks(ev.x, ev.y || 0.45, ev.z, 8, 0xffcc44, 1.2);
+    } else if (ev.type === 'blade_kill') {
+      const col = this.goreLevel === 'high' ? 0xcc1818 : 0xffaa22;
+      this.spawnSparks(ev.x, ev.y || 0.7, ev.z, 22, col, 1.8);
+    } else if (ev.type === 'button_pressed' && this.mazeVisuals) {
+      this.mazeVisuals.launchFirework(ev.fireworkX || 0, ev.fireworkZ || 0);
+      this.spawnSparks(0, 1.2, 0, 18, 0xff3b22, 1.8);
+    } else if (ev.type === 'zombie_spawn') {
+      this.spawnSparks(ev.x, 0.8, ev.z, 18, 0x5dff40, 1.4);
+    } else if (ev.type === 'player_caught') {
+      this.spawnSparks(ev.x, 0.9, ev.z, 22, 0xcc1818, 1.7);
+    } else if (ev.type === 'laser_fire') {
+      this.spawnSparks(0, 1.6, 0, 10, 0xff4455, 1.2);
+    } else if (ev.type === 'laser_kill') {
+      const col = this.goreLevel === 'high' ? 0xff2233 : 0xffaa22;
+      this.spawnSparks(ev.x, ev.y || 0.8, ev.z, 22, col, 1.85);
+    } else if (ev.type === 'laser_tier_up') {
+      this.spawnSparks(0, 1.8, 0, 16, 0x48e5ff, 1.45);
     }
   }
 
   cycleSpectate(dir = 1) {
-    const aliveIds = [...this.rigs.values()].filter((r) => r.alive).map((r) => r.id);
+    const aliveIds = [...this.rigs.values()].filter((r) => r.alive && !r.respawning).map((r) => r.id);
     if (aliveIds.length === 0) return null;
     const idx = aliveIds.indexOf(this.spectateId);
     const nextIdx = (idx + dir + aliveIds.length) % aliveIds.length;
@@ -549,9 +684,10 @@ export class StableFootingArenaScene {
 
   getSpectateName() {
     const self = this.rigs.get(this.selfId);
-    if (self && self.alive) return null;
-    if (!this.spectateId || !this.rigs.get(this.spectateId)?.alive) {
-      const firstAlive = [...this.rigs.values()].find((r) => r.alive);
+    if (self && self.alive && !self.respawning) return null;
+    const currentSpec = this.rigs.get(this.spectateId);
+    if (!this.spectateId || !currentSpec?.alive || currentSpec?.respawning) {
+      const firstAlive = [...this.rigs.values()].find((r) => r.alive && !r.respawning);
       this.spectateId = firstAlive ? firstAlive.id : null;
     }
     return this.spectateId ? this.rigs.get(this.spectateId)?.name : null;
@@ -565,6 +701,11 @@ export class StableFootingArenaScene {
 
     // Smoothly interpolate & animate all 5 players (crisp shortest-angle yaw facing!)
     for (const entry of this.rigs.values()) {
+      if (!entry.alive || entry.respawning || (this.gameType === 'maze_survival' && !entry.inMaze)) {
+        entry.rig.root.visible = false;
+        continue;
+      }
+      entry.rig.root.visible = true;
       const lerpFactor = Math.min(1, dt * 22);
       entry.currPos.lerp(entry.targetPos, lerpFactor);
 
@@ -623,6 +764,26 @@ export class StableFootingArenaScene {
       }
     }
 
+    // Mode 4: Weapon Rain animations
+    if (this.gameType === 'weapon_rain' && this.weaponRainVisuals) {
+      this.weaponRainVisuals.update(dt, elapsed, this.rigs);
+    }
+
+    // Mode 5: Deadly Ricochet blade spin & telegraph pulse
+    if (this.gameType === 'deadly_ricochet' && this.ricochetVisuals) {
+      this.ricochetVisuals.update(dt, elapsed);
+    }
+
+    // Mode 6: Maze Survival zombie & firework animations
+    if (this.gameType === 'maze_survival' && this.mazeVisuals) {
+      this.mazeVisuals.update(dt, elapsed);
+    }
+
+    // Mode 7: Laser Arena beam & ring blink/pulse
+    if (this.gameType === 'laser_arena' && this.laserVisuals) {
+      this.laserVisuals.update(dt, elapsed);
+    }
+
     // Particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
@@ -653,19 +814,37 @@ export class StableFootingArenaScene {
       this.abyssGlow.intensity = 22 + Math.sin(elapsed * 2.1) * 5;
     }
 
-    // Camera framing tailored cleanly across all 3 arenas
+    // Camera framing tailored cleanly across all arenas
     const focusEntry = this.getCameraFocusTarget();
     const desiredCamPos = new THREE.Vector3();
     const desiredLook = new THREE.Vector3();
 
-    if (this.cameraMode === 'close' && focusEntry) {
+    if (this.gameType === 'maze_survival') {
+      const self = this.rigs.get(this.selfId);
+      const isSelfActive = !!(self && self.alive && self.inMaze);
+      if (isSelfActive) {
+        // High-angle corridor chase camera: walls clearly separate corridors without blocking south view!
+        if (this.scene.fog) this.scene.fog.density = 0.011;
+        desiredCamPos.set(self.currPos.x, 15.5, self.currPos.z + 6.8);
+        desiredLook.set(self.currPos.x, 0.5, self.currPos.z);
+      } else if (this.mazeOverviewCam || !focusEntry) {
+        // Full bird's-eye overview of the ENTIRE 260x260 maze for spectators!
+        if (this.scene.fog) this.scene.fog.density = 0.0008;
+        desiredCamPos.set(0, 265.0, 82.0);
+        desiredLook.set(0, 0.0, 0.0);
+      } else {
+        if (this.scene.fog) this.scene.fog.density = 0.011;
+        desiredCamPos.set(focusEntry.currPos.x, 16.5, focusEntry.currPos.z + 7.2);
+        desiredLook.set(focusEntry.currPos.x, 0.5, focusEntry.currPos.z);
+      }
+    } else if (this.cameraMode === 'close' && focusEntry) {
       desiredCamPos.set(focusEntry.currPos.x * 0.74, 10.8 + focusEntry.currPos.y * 0.35, focusEntry.currPos.z * 0.74 + 9.4);
       desiredLook.set(focusEntry.currPos.x * 0.78, 0.35 + focusEntry.currPos.y * 0.4, focusEntry.currPos.z * 0.78);
     } else {
       const fx = focusEntry ? focusEntry.currPos.x * 0.22 : 0;
       const fz = focusEntry ? focusEntry.currPos.z * 0.2 : 0;
-      const camH = this.gameType === 'hot_bomb' ? 16.0 : 15.6;
-      const camZ = this.gameType === 'hot_bomb' ? 14.4 : 13.8;
+      const camH = this.gameType === 'hot_bomb' ? 16.0 : this.gameType === 'laser_arena' ? 16.5 : 15.6;
+      const camZ = this.gameType === 'hot_bomb' ? 14.4 : this.gameType === 'laser_arena' ? 14.8 : 13.8;
       desiredCamPos.set(fx, camH, camZ + fz);
       desiredLook.set(fx * 0.55, 0.0, fz * 0.55 + 0.3);
     }
@@ -677,13 +856,13 @@ export class StableFootingArenaScene {
 
   getCameraFocusTarget() {
     const self = this.rigs.get(this.selfId);
-    if (self && self.alive && !self.falling) return self;
+    if (self && self.alive && !self.falling && !self.respawning) return self;
     if (this.spectateId) {
       const spec = this.rigs.get(this.spectateId);
-      if (spec && spec.alive) return spec;
+      if (spec && spec.alive && !spec.respawning) return spec;
     }
     for (const r of this.rigs.values()) {
-      if (r.alive) return r;
+      if (r.alive && !r.respawning) return r;
     }
     return null;
   }

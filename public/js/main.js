@@ -11,10 +11,10 @@ const SIMULATION_ARCHIVE = [
   { id: '01', name: 'SAĞLAM BASMA', desc: 'Çöken çelik karolar üzerinde zıplayarak hayatta kal ve rakiplerini it.', active: true },
   { id: '02', name: 'HAREKETLİ PLATFORMLAR', desc: 'Hareket eden ve küçülen hidrolik platformlar arasında zıplayıp son kalan ol.', active: true },
   { id: '03', name: 'BOMBA SENDE', desc: 'Süre dolmadan bombayı başka bir özneye temas ederek aktar; patlayan elenir.', active: true },
-  { id: '04', name: 'YONTMA SINAVI', desc: 'Süre bitmeden 3×3 beton bloğu hedef şekle göre oy.', active: false },
-  { id: '05', name: 'SİLAH FABRİKASI', desc: 'Banttan gelen parçaları hatasız monte et.', active: false },
-  { id: '06', name: 'TERS YÖN', desc: 'Karşıdan gelen endüstriyel vagonlara karşı şerit değiştir.', active: false },
-  { id: '07', name: 'ÖRDEK AVI', desc: 'Karanlık hedef poligonunda rakiplerinden önce nişan al.', active: false },
+  { id: '04', name: 'SİLAH YAĞMURU', desc: 'Her 5 saniyede gökten Kılıç, Otomatik Silah veya Kalkan düşer. Rakiplerini yen veya platformdan düşür!', active: true },
+  { id: '05', name: 'ÖLÜMCÜL SEKME', desc: 'Dar beton hücrede seken testere bıçaklarından kaç, üzerlerinden zıpla ve rakiplerini it.', active: true },
+  { id: '06', name: 'LABİRENT', desc: '90 sn içinde merkez düğmeye ulaş, zombilerden kaç ve hayatta kal!', active: true },
+  { id: '07', name: 'LAZER ARENASI', desc: 'Yuvarlak arenada her 10 sn hızlanan lazerlerden kaç/zıpla. 2+ kişi kalırsa 90 sn sonunda biter!', active: true },
   { id: '08', name: 'SOFRA ADABI', desc: 'Gözetmen bakmazken bezelyeleri gizlice bitir.', active: false },
   { id: '09', name: 'TÜNEL TEHLİKESİ', desc: 'Hızlanan tren tünelinde sığınak oyuklarına sığ.', active: false },
   { id: '10', name: 'İÇERİDEN İŞ', desc: 'Kilitli odadaki sahte kabloları kesmeden düzeneği durdur.', active: false },
@@ -43,6 +43,30 @@ const GAME_META = {
     hudTitle: 'SİMÜLASYON #03 // BOMBA SENDE',
     title: 'BOMBA SENDE',
     desc: 'RASTGELE BİR ÖZNEYE KIRMIZI ZAMANLI BOMBA TAKILACAK.<br /><strong>SÜRE DOLMADAN BAŞKA BİR OYUNCUYA TEMAS EDEREK VEYA İTEREK</strong> BOMBAYI AKTAR.<br /><span class="danger-text">UYARI: SÜRE BİTTİĞİNDE BOMBA KİMDEYSE PATLAYARAK ELENİR!</span>',
+  },
+  weapon_rain: {
+    proto: 'SİMÜLASYON PROTOKOLÜ #04',
+    hudTitle: 'SİMÜLASYON #04 // SİLAH YAĞMURU',
+    title: 'SİLAH YAĞMURU',
+    desc: 'HER 5 SANİYEDE BİR GÖKTEN RASTGELE EKİPMAN DÜŞECEK (AYNI ANDA EN FAZLA 1 EKİPMAN).<br /><strong>KILIÇ:</strong> 3 VURUŞ (7 HAK, İTME YOK) · <strong>SİLAH:</strong> 1 MERMİ/SN, 2 VURUŞ (5 MERMİ, HAFİF İTME) · <strong>KALKAN:</strong> 5 HASAR KORUMA, 7 VURUŞ (SINIRSIZ İTME).<br /><span class="danger-text">SON HAYATTA KALAN KAZANIR! PLATFORMDAN DÜŞEN ÖLÜR!</span>',
+  },
+  deadly_ricochet: {
+    proto: 'SİMÜLASYON PROTOKOLÜ #05',
+    hudTitle: 'SİMÜLASYON #05 // ÖLÜMCÜL SEKME',
+    title: 'ÖLÜMCÜL SEKME',
+    desc: 'DAR BETON HÜCREDE DUVARLARDAN VE MERKEZ SÜTUNDAN SEKEN ÇELİK TESTERELER ATEŞLENECEK.<br /><strong>KIRMIZI LAZER UYARILARINI İZLE, BOŞLUK İLE BIÇAKLARIN ÜZERİNDEN ZIPLA.</strong><br /><span class="danger-text">UYARI: RAKİPLERİNİ BIÇAKLARIN YOLUNA İTMEK SERBESTTİR!</span>',
+  },
+  maze_survival: {
+    proto: 'SİMÜLASYON PROTOKOLÜ #06',
+    hudTitle: 'SİMÜLASYON #06 // LABİRENT',
+    title: 'LABİRENT',
+    desc: '8 FARKLI GİRİŞTEN RASTGELE 5 ÖZNE LABİRENTTE DOĞAR. <strong>90 SANİYE</strong> İÇİNDE MERKEZDEKİ KIRMIZI DÜĞMEYE ULAŞ VE <strong>[E]</strong> İLE BAS!<br /><strong>HER BASIŞTA KIRMIZI HAVAİ FİŞEK FIRLAR</strong> VE BASANIN BAŞLANGIÇ NOKTASINDA 1 ZOMBİ DOĞAR (EN FAZLA 4).<br /><span class="danger-text">DÜĞMEYE BASAN VEYA YAKALANAN SEYİRCİ OLUR — [V] KUŞ BAKIŞI / [A-D] TAKİP!</span>',
+  },
+  laser_arena: {
+    proto: 'SİMÜLASYON PROTOKOLÜ #07',
+    hudTitle: 'SİMÜLASYON #07 // LAZER ARENASI',
+    title: 'LAZER ARENASI',
+    desc: 'YUVARLAK ARENADA HER <strong>10 SANİYEDE</strong> HIZLANAN VE ÇEŞİTLENEN RASTGELE LAZERLERDEN KAÇ!<br /><strong>SARI / CAMGÖBEĞİ ALÇAK LAZER &amp; HALKALARIN ÜZERİNDEN [BOŞLUK] İLE ZIPLA.</strong><br /><span class="danger-text">KIRMIZI KİRİŞ, ÇAPRAZ VE NİŞANCI LAZERLERDEN KAÇ — 2+ KİŞİ KALIRSA 90 SN SONUNDA BİTER!</span>',
   },
 };
 
@@ -81,11 +105,15 @@ class MakinePartisiApp {
 
     // Input state
     this.keysDown = new Set();
+    this.mouseAttackHeld = false;
+    this.windowFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
     this.queuedJump = false;
     this.queuedShove = false;
     this.queuedDash = false;
     this.queuedTaunt = false;
+    this.queuedInteract = false;
     this.rebindingAction = null;
+    this.pendingGameSelection = null;
     this.currentGameType = 'stable_footing';
 
     // Drag-to-rotate avatar preview
@@ -106,11 +134,17 @@ class MakinePartisiApp {
 
     this.fetchLanInfo();
     // Apply saved or URL-provided or Electron-default cloud multiplayer server URL
+    // When opened directly on localhost/127.0.0.1 in a browser, prefer the local server the user launched
+    // so a stale remote cloud URL in localStorage does not hijack the session to an outdated server.
     const urlParams = new URLSearchParams(location.search);
     const paramServer = urlParams.get('sunucu');
+    const isLocalBrowser =
+      !window.desktopConfig?.isDesktop && ['localhost', '127.0.0.1'].includes(location.hostname);
     const initialServer =
       paramServer !== null
         ? paramServer
+        : isLocalBrowser
+        ? ''
         : settingsStore.get().serverUrl || window.desktopConfig?.defaultServerUrl || '';
     if (paramServer) {
       settingsStore.update({ serverUrl: paramServer });
@@ -205,6 +239,13 @@ class MakinePartisiApp {
       this.activeSceneKey = 'lobby';
       this.lobbyScene.setMode('podium');
     }
+    this.updateCursorVisibility();
+  }
+
+  updateCursorVisibility() {
+    const hasOpenModal = $$('.modal').some((m) => !m.classList.contains('hidden'));
+    const shouldHide = this.currentScreen === 'hud' && !hasOpenModal && this.windowFocused;
+    document.body.classList.toggle('hide-cursor', shouldHide);
   }
 
   openModal(selector) {
@@ -222,11 +263,13 @@ class MakinePartisiApp {
         : `BAĞLANIYOR · ${netClient.getDisplayHost()}`;
       this.fetchLanInfo();
     }
+    this.updateCursorVisibility();
   }
 
   closeAllModals() {
     this.rebindingAction = null;
     $$('.modal').forEach((m) => m.classList.add('hidden'));
+    this.updateCursorVisibility();
   }
 
   toast(message, isError = false) {
@@ -559,6 +602,7 @@ class MakinePartisiApp {
     $('#lobby-game-select').addEventListener('change', (e) => {
       if (!this.isHost()) return;
       audioEngine.playUiClick();
+      this.pendingGameSelection = e.target.value;
       netClient.send({ type: 'update_rules', gameSelection: e.target.value });
     });
 
@@ -776,9 +820,13 @@ class MakinePartisiApp {
         const selfDead = this.isSelfEliminated();
         if (selfDead) {
           if (e.code === kb.left || e.code === 'ArrowLeft') {
+            this.arenaScene.mazeOverviewCam = false;
             this.arenaScene.cycleSpectate(-1);
           } else if (e.code === kb.right || e.code === 'ArrowRight') {
+            this.arenaScene.mazeOverviewCam = false;
             this.arenaScene.cycleSpectate(1);
+          } else if (e.code === 'KeyV' && this.currentGameType === 'maze_survival') {
+            this.arenaScene.toggleMazeCameraMode();
           }
           return;
         }
@@ -793,7 +841,10 @@ class MakinePartisiApp {
           e.preventDefault();
           if (!e.repeat) this.queuedDash = true;
         } else if (e.code === kb.taunt) {
-          if (!e.repeat) this.queuedTaunt = true;
+          if (!e.repeat) {
+            if (this.currentGameType === 'maze_survival') this.queuedInteract = true;
+            else this.queuedTaunt = true;
+          }
         }
       }
     });
@@ -804,13 +855,32 @@ class MakinePartisiApp {
 
     window.addEventListener('blur', () => {
       this.keysDown.clear();
+      this.mouseAttackHeld = false;
+      this.windowFocused = false;
+      this.updateCursorVisibility();
     });
 
-    // Mouse buttons during gameplay: Left Click = Shove, Right Click = Dash!
+    window.addEventListener('focus', () => {
+      this.windowFocused = true;
+      this.updateCursorVisibility();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      this.windowFocused = !document.hidden && (typeof document.hasFocus === 'function' ? document.hasFocus() : true);
+      this.updateCursorVisibility();
+    });
+
+    // Mouse buttons during gameplay: Left Click = Attack/Shove (supports hold for auto-gun!), Right Click = Dash!
     this.canvas.addEventListener('mousedown', (e) => {
       if (this.currentScreen !== 'hud' || this.isSelfEliminated()) return;
-      if (e.button === 0) this.queuedShove = true;
+      if (e.button === 0) {
+        this.queuedShove = true;
+        this.mouseAttackHeld = true;
+      }
       if (e.button === 2) this.queuedDash = true;
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 0) this.mouseAttackHeld = false;
     });
     this.canvas.addEventListener('contextmenu', (e) => {
       if (this.currentScreen === 'hud') e.preventDefault();
@@ -820,7 +890,7 @@ class MakinePartisiApp {
   isSelfEliminated() {
     if (!this.latestSnapshot || !this.selfId) return false;
     const me = this.latestSnapshot.players?.find((p) => p.id === this.selfId);
-    return me ? !me.alive : false;
+    return me ? !me.alive || !!me.spectating : false;
   }
 
   sendGameplayInput() {
@@ -835,20 +905,25 @@ class MakinePartisiApp {
     if (this.keysDown.has(kb.up) || this.keysDown.has('ArrowUp')) mz -= 1;
     if (this.keysDown.has(kb.down) || this.keysDown.has('ArrowDown')) mz += 1;
 
+    const attackHeld = this.mouseAttackHeld || this.keysDown.has(kb.shove);
+
     netClient.send({
       type: 'input',
       moveX: mx,
       moveZ: mz,
       jump: this.queuedJump,
       shove: this.queuedShove,
+      attackHeld,
       dash: this.queuedDash,
       taunt: this.queuedTaunt,
+      interact: this.queuedInteract,
     });
 
     this.queuedJump = false;
     this.queuedShove = false;
     this.queuedDash = false;
     this.queuedTaunt = false;
+    this.queuedInteract = false;
   }
 
   // ==================== NETWORK EVENTS ====================
@@ -936,6 +1011,8 @@ class MakinePartisiApp {
       $('#hud-round').textContent = `TUR ${msg.round}/${msg.totalRounds}`;
       $('#hud-killfeed').innerHTML = '';
       $('#hud-threshold-banner').classList.add('hidden');
+      $('#hud-interact-prompt')?.classList.add('hidden');
+      $('#hud-weapon-panel')?.classList.toggle('hidden', this.currentGameType !== 'weapon_rain');
       this.renderVitals(msg.participants, msg.snapshot);
       this.showScreen('briefing');
     });
@@ -1007,6 +1084,96 @@ class MakinePartisiApp {
       } else if (event.type === 'threshold_reached') {
         audioEngine.playCountdownBeep(true);
         this.toast('HEDEF KARO EŞİĞİNE ULAŞILDI! SON DİRENİŞ BAŞLADI!');
+      } else if (event.type === 'item_pickup') {
+        audioEngine.playPickup();
+        const names = { sword: 'KILIÇ', gun: 'OTOMATİK SİLAH', shield: 'KALKAN' };
+        this.pushSystemFeed(`[EKİPMAN] ${event.playerName} ► ${names[event.itemType] || event.itemType}`);
+      } else if (event.type === 'sword_swing') {
+        audioEngine.playSwordSwing();
+      } else if (event.type === 'sword_hit') {
+        audioEngine.playSwordHit();
+        if (event.victimId === this.selfId || event.attackerId === this.selfId) {
+          this.ps1Renderer.triggerShake(0.32);
+        }
+        if (event.victimId === this.selfId) {
+          this.ps1Renderer.triggerDangerFlash(0.45);
+        }
+      } else if (event.type === 'gun_fire') {
+        audioEngine.playGunFire();
+        if (event.id === this.selfId) this.ps1Renderer.triggerShake(0.16);
+      } else if (event.type === 'bullet_hit') {
+        audioEngine.playShove(true);
+        if (event.victimId === this.selfId) {
+          this.ps1Renderer.triggerDangerFlash(0.6);
+          this.ps1Renderer.triggerShake(0.35);
+        }
+      } else if (event.type === 'shield_block') {
+        audioEngine.playShieldBlock();
+        if (event.victimId === this.selfId) this.ps1Renderer.triggerShake(0.22);
+      } else if (event.type === 'shield_break') {
+        audioEngine.playShieldBreak();
+        this.pushSystemFeed(`[KIRILDI] ${event.playerName} KALKANI KIRILDI!`);
+        if (event.playerId === this.selfId) {
+          this.ps1Renderer.triggerShake(0.45);
+          this.ps1Renderer.triggerGlitch(0.4);
+        }
+      } else if (event.type === 'player_died') {
+        audioEngine.playElimination();
+        this.pushSystemFeed(
+          event.killerName
+            ? `[ÖLDÜ] ${event.victimName} ◄ ${event.killerName} (${event.livesLeft} CAN KALDI)`
+            : `[ÖLDÜ] ${event.victimName} (${event.livesLeft} CAN KALDI)`
+        );
+      } else if (event.type === 'player_respawned') {
+        audioEngine.playRespawn();
+      } else if (event.type === 'weapon_depleted') {
+        audioEngine.playWeaponEmpty();
+        const label = event.weapon === 'gun' ? 'MERMİSİ BİTTİ' : 'KILIÇ HAKKI BİTTİ';
+        this.pushSystemFeed(`[TÜKENDİ] ${event.playerName} ${label}!`);
+      } else if (event.type === 'blade_launch') {
+        audioEngine.playBladeLaunch();
+        this.ps1Renderer.triggerShake(0.16);
+      } else if (event.type === 'blade_bounce') {
+        audioEngine.playBladeBounce();
+      } else if (event.type === 'blade_kill') {
+        audioEngine.playBladeKill();
+        this.ps1Renderer.triggerShake(0.42);
+        if (event.victimId === this.selfId) {
+          this.ps1Renderer.triggerDangerFlash(0.8);
+          this.ps1Renderer.triggerGlitch(0.65);
+        }
+      } else if (event.type === 'button_pressed') {
+        audioEngine.playButtonPress();
+        audioEngine.playFireworkBurst();
+        this.ps1Renderer.triggerShake(0.28);
+        this.toast(`${event.playerName} MERKEZ DÜĞMEYE BASARAK KAÇTI! (${event.zombieCount}/${event.maxZombies} ZOMBİ)`);
+        this.pushSystemFeed(`[DÜĞME] ${event.playerName} #${event.pressOrder} — HAVAİ FİŞEK FIRLADI!`);
+      } else if (event.type === 'zombie_spawn') {
+        audioEngine.playZombieSpawn();
+        this.pushSystemFeed(`[ZOMBİ] YENİ ZOMBİ DOĞDU! (${event.zombieCount}/4)`);
+      } else if (event.type === 'player_caught') {
+        audioEngine.playZombieCatch();
+        this.ps1Renderer.triggerShake(0.45);
+        if (event.victimId === this.selfId) {
+          this.ps1Renderer.triggerDangerFlash(0.9);
+          this.ps1Renderer.triggerGlitch(0.75);
+        }
+      } else if (event.type === 'laser_warn') {
+        audioEngine.playLaserWarn();
+      } else if (event.type === 'laser_fire') {
+        audioEngine.playLaserFire();
+        this.ps1Renderer.triggerShake(0.14);
+      } else if (event.type === 'laser_kill') {
+        audioEngine.playLaserKill();
+        this.ps1Renderer.triggerShake(0.42);
+        if (event.victimId === this.selfId) {
+          this.ps1Renderer.triggerDangerFlash(0.85);
+          this.ps1Renderer.triggerGlitch(0.7);
+        }
+      } else if (event.type === 'laser_tier_up') {
+        audioEngine.playTierUp();
+        this.toast(`LAZER SEVİYESİ ${event.tier}! HIZ ×${Number(event.speedMult || 1).toFixed(2)}`);
+        this.pushSystemFeed(`[SEVİYE ${event.tier}] LAZER HIZI ×${Number(event.speedMult || 1).toFixed(2)} — YENİ DESENLER!`);
       }
     });
 
@@ -1039,6 +1206,10 @@ class MakinePartisiApp {
 
     const gameSel = $('#lobby-game-select');
     if (gameSel) {
+      if (this.pendingGameSelection && room.gameSelection !== this.pendingGameSelection) {
+        this.toast('BAĞLI SUNUCU BU MODU DESTEKLEMİYOR (ESKİ SÜRÜM). ÇEVRİMİÇİ OYNA → YEREL SEÇİN.', true);
+      }
+      this.pendingGameSelection = null;
       gameSel.value = room.gameSelection || 'rotation';
       gameSel.disabled = !isHost;
     }
@@ -1156,9 +1327,39 @@ class MakinePartisiApp {
     $('#hud-timer').textContent = `${mins}:${secs}`;
 
     const threshBanner = $('#hud-threshold-banner');
+    const weaponPanel = $('#hud-weapon-panel');
+    const shoveLbl = $('#hud-lbl-shove');
     const gameType = snap.gameType || this.currentGameType;
 
-    if (gameType === 'moving_platforms') {
+    if (weaponPanel) {
+      weaponPanel.classList.toggle('hidden', gameType !== 'weapon_rain');
+    }
+
+    if (gameType === 'weapon_rain') {
+      const aliveCount = (snap.players || []).filter((p) => (p.lives ?? 1) > 0).length;
+      $('#hud-tiles').textContent = `SONRAKİ DÜŞÜŞ: ${(snap.nextDropIn ?? 0).toFixed(1)}s · KALAN: ${aliveCount}/${(snap.players || []).length}`;
+      threshBanner.classList.add('hidden');
+    } else if (gameType === 'maze_survival') {
+      const left = Math.ceil(snap.timeLeft ?? 0);
+      const lm = String(Math.floor(left / 60)).padStart(2, '0');
+      const ls = String(left % 60).padStart(2, '0');
+      $('#hud-tiles').textContent = `SÜRE: ${lm}:${ls} · HAYATTA: ${snap.activeCount ?? 0} · ZOMBİ: ${snap.zombieCount ?? 0}/${snap.maxZombies ?? 4}`;
+      threshBanner.classList.add('hidden');
+    } else if (gameType === 'laser_arena') {
+      const left = Math.ceil(snap.timeLeft ?? 0);
+      const lm = String(Math.floor(left / 60)).padStart(2, '0');
+      const ls = String(left % 60).padStart(2, '0');
+      $('#hud-tiles').textContent = `SVY ${snap.tier ?? 1} (×${Number(snap.speedMult ?? 1).toFixed(1)}) · ${lm}:${ls} · ${snap.aliveCount ?? 0}/${snap.totalCount ?? 0}`;
+      if ((snap.aliveCount ?? 0) === 2 && (snap.totalCount ?? 0) > 2) {
+        threshBanner.classList.remove('hidden');
+        threshBanner.innerHTML = `2 ÖZNE KALDI! SÜRE SONUNDA BİTER: <span>${lm}:${ls}</span>`;
+      } else {
+        threshBanner.classList.add('hidden');
+      }
+    } else if (gameType === 'deadly_ricochet') {
+      $('#hud-tiles').textContent = `BIÇAK: ${snap.bladeCount ?? 0}/${snap.maxBlades ?? 6} · KALAN: ${snap.timeLeft ?? 0}s`;
+      threshBanner.classList.add('hidden');
+    } else if (gameType === 'moving_platforms') {
       $('#hud-tiles').textContent = `PLATFORM: %${snap.scalePct ?? 100} · KALAN: ${snap.timeLeft ?? 0}s`;
       threshBanner.classList.add('hidden');
     } else if (gameType === 'hot_bomb') {
@@ -1188,12 +1389,41 @@ class MakinePartisiApp {
     for (const ps of snap.players || []) {
       const row = $(`#hud-vitals .vital-row[data-pid="${ps.id}"]`);
       if (row) {
-        row.classList.toggle('dead', !ps.alive);
+        const isOut =
+          gameType === 'weapon_rain'
+            ? (ps.lives ?? 0) <= 0
+            : gameType === 'maze_survival'
+            ? !!ps.caught
+            : !ps.alive;
+        row.classList.toggle('dead', isOut);
         const st = row.querySelector('.vital-state');
         if (st) {
           const kills = ps.eliminations > 0 ? ` [${ps.eliminations}×]` : '';
-          const bombTag = ps.hasBomb && ps.alive ? ' 💣' : '';
-          st.textContent = ps.alive ? `AKTİF${kills}${bombTag}` : `ELENDİ${kills}`;
+          if (gameType === 'maze_survival') {
+            if (ps.pressedButton) st.textContent = `DÜĞME #${ps.pressOrder}`;
+            else if (ps.caught) st.textContent = 'YAKALANDI';
+            else st.textContent = 'LABİRENTTE';
+          } else if (gameType === 'weapon_rain') {
+            if ((ps.lives ?? 0) <= 0) {
+              st.textContent = `ELENDİ${kills}`;
+            } else if (ps.respawning) {
+              st.textContent = `DOĞUYOR (${(ps.respawnTimer ?? 0).toFixed(1)}s)`;
+            } else {
+              const hpPct = Math.round(((ps.hp ?? 0) / Math.max(1, ps.maxHp ?? 42)) * 100);
+              const eq =
+                ps.equipment === 'sword'
+                  ? ` ⚔${ps.swordUses ?? 0}`
+                  : ps.equipment === 'gun'
+                  ? ` 🔫${ps.gunAmmo ?? 0}`
+                  : ps.equipment === 'shield'
+                  ? ` 🛡${ps.shieldHp}`
+                  : '';
+              st.textContent = `♥${ps.lives} %${hpPct}${eq}${kills}`;
+            }
+          } else {
+            const bombTag = ps.hasBomb && ps.alive ? ' 💣' : '';
+            st.textContent = ps.alive ? `AKTİF${kills}${bombTag}` : `ELENDİ${kills}`;
+          }
         }
       }
     }
@@ -1209,14 +1439,114 @@ class MakinePartisiApp {
         el.classList.toggle('cooling', cd > 0.02);
       };
       setBar('#bar-jump', me.grounded ? 0 : 1, 1);
-      setBar('#bar-shove', me.shoveCd || 0, 1.25);
+      if (gameType === 'weapon_rain') {
+        if (me.equipment === 'gun') {
+          if (shoveLbl) shoveLbl.textContent = 'ATEŞ';
+          setBar('#bar-shove', me.fireCd || 0, 1.0);
+        } else if (me.equipment === 'sword') {
+          if (shoveLbl) shoveLbl.textContent = 'KILIÇ';
+          setBar('#bar-shove', me.attackCd || 0, 0.55);
+        } else if (me.equipment === 'shield') {
+          if (shoveLbl) shoveLbl.textContent = 'KALKAN';
+          setBar('#bar-shove', me.shoveCd || 0, 0.75);
+        } else {
+          if (shoveLbl) shoveLbl.textContent = 'İTME';
+          setBar('#bar-shove', me.shoveCd || 0, 1.15);
+        }
+
+        // Update Weapon Rain status panel
+        const hpPct = Math.max(0, Math.min(100, Math.round(((me.hp ?? 0) / Math.max(1, me.maxHp ?? 42)) * 100)));
+        const hpFill = $('#wh-hp-fill');
+        $('#wh-hp-label').textContent = `CAN: %${hpPct}`;
+        $('#wh-lives').textContent = '♥ '.repeat(Math.max(0, me.lives ?? 0)).trim() || '---';
+        hpFill.style.width = `${hpPct}%`;
+        hpFill.classList.toggle('mid', hpPct <= 55 && hpPct > 28);
+        hpFill.classList.toggle('low', hpPct <= 28);
+
+        const badge = $('#wh-equip-badge');
+        const eqLabels = { sword: 'KILIÇ', gun: 'OTOMATİK SİLAH', shield: 'KALKAN' };
+        badge.className = `wh-equip-badge ${me.equipment || 'none'}`;
+        badge.textContent = eqLabels[me.equipment] || 'EKİPMAN YOK';
+
+        const shieldRow = $('#wh-shield-row');
+        const durLabel = $('#wh-dur-label');
+        const pipsWrap = $('#wh-shield-pips');
+        const durText = $('#wh-shield-text');
+        if (me.equipment === 'shield' || me.equipment === 'gun' || me.equipment === 'sword') {
+          shieldRow.classList.remove('hidden');
+          const cur =
+            me.equipment === 'shield' ? me.shieldHp || 0 : me.equipment === 'gun' ? me.gunAmmo || 0 : me.swordUses || 0;
+          const max =
+            me.equipment === 'shield'
+              ? me.shieldMaxHp || 5
+              : me.equipment === 'gun'
+              ? me.gunMaxAmmo || 5
+              : me.swordMaxUses || 7;
+          if (durLabel) {
+            durLabel.textContent =
+              me.equipment === 'shield' ? 'KALKAN:' : me.equipment === 'gun' ? 'MERMİ:' : 'KILIÇ HAKKI:';
+          }
+          if (pipsWrap) {
+            if (pipsWrap.children.length !== max) {
+              pipsWrap.innerHTML = Array.from({ length: max }, () => '<span class="pip"></span>').join('');
+            }
+            Array.from(pipsWrap.children).forEach((pip, idx) => {
+              pip.className = `pip${idx < cur ? ` active ${me.equipment}` : ''}`;
+            });
+          }
+          if (durText) {
+            durText.className = `wh-shield-text ${me.equipment}`;
+            durText.textContent = `${cur}/${max}`;
+          }
+        } else {
+          shieldRow.classList.add('hidden');
+        }
+
+        const cdRow = $('#wh-cd-row');
+        const cdFill = $('#wh-cd-fill');
+        if (me.equipment === 'gun') {
+          cdRow.classList.remove('hidden');
+          $('#wh-cd-label').textContent = 'ATEŞ (1/SN):';
+          const pct = Math.max(0, Math.min(100, (1 - (me.fireCd || 0) / 1.0) * 100));
+          cdFill.style.width = `${pct}%`;
+          cdFill.classList.toggle('ready', (me.fireCd || 0) <= 0.02);
+        } else if (me.equipment === 'sword') {
+          cdRow.classList.remove('hidden');
+          $('#wh-cd-label').textContent = 'SALDIRI:';
+          const pct = Math.max(0, Math.min(100, (1 - (me.attackCd || 0) / 0.55) * 100));
+          cdFill.style.width = `${pct}%`;
+          cdFill.classList.toggle('ready', (me.attackCd || 0) <= 0.02);
+        } else {
+          cdRow.classList.add('hidden');
+        }
+      } else {
+        if (shoveLbl) shoveLbl.textContent = 'İTME';
+        setBar('#bar-shove', me.shoveCd || 0, 1.25);
+      }
       setBar('#bar-dash', me.dashCd || 0, 2.35);
       setBar('#bar-taunt', me.tauntTimer > 0 ? 1 : 0, 1);
 
+      const interactPrompt = $('#hud-interact-prompt');
+      if (interactPrompt) {
+        interactPrompt.classList.toggle('hidden', !(gameType === 'maze_survival' && me.inMaze && me.nearButton));
+      }
+
       const specBar = $('#hud-spectate-bar');
-      if (!me.alive) {
+      if (gameType === 'maze_survival' && me.spectating) {
         specBar.classList.remove('hidden');
-        $('#spectate-name').textContent = this.arenaScene.getSpectateName() || '---';
+        const tag = me.pressedButton
+          ? '<span style="color:var(--green)">DÜĞMEYE BASTIN</span>'
+          : '<span class="danger-text">YAKALANDIN</span>';
+        const viewLabel = this.arenaScene.mazeOverviewCam
+          ? 'KUŞ BAKIŞI (TÜM LABİRENT)'
+          : `TAKİP: ${this.escapeHtml(this.arenaScene.getSpectateName() || '---')}`;
+        specBar.innerHTML = `${tag} · <strong>${viewLabel}</strong> · <span class="dim">[V] KUŞ BAKIŞI · [A / D] OYUNCU</span>`;
+      } else if (gameType === 'weapon_rain' && me.respawning) {
+        specBar.classList.remove('hidden');
+        specBar.innerHTML = `<span class="amber">YENİDEN DOĞUYOR...</span> <strong>${(me.respawnTimer ?? 0).toFixed(1)}s</strong> · <span class="dim">KALAN CAN: ${me.lives}</span>`;
+      } else if (!me.alive) {
+        specBar.classList.remove('hidden');
+        specBar.innerHTML = `<span class="danger-text">ELENDİNİZ</span> · İZLENEN ÖZNE: <strong id="spectate-name">${this.escapeHtml(this.arenaScene.getSpectateName() || '---')}</strong> <span class="dim">([A / D] KAMERA DEĞİŞTİR)</span>`;
       } else {
         specBar.classList.add('hidden');
       }
@@ -1242,6 +1572,22 @@ class MakinePartisiApp {
       div.textContent = ev.killerName
         ? `[PATLADI] ${ev.victimName} ◄ ${ev.killerName} BOMBAYI VERDİ`
         : `[PATLADI] ${ev.victimName} BOMBA İLE ELENDİ`;
+    } else if (ev.cause === 'sword') {
+      div.textContent = `[KILIÇ] ${ev.victimName} ◄ ${ev.killerName || '?'} KESTİ`;
+    } else if (ev.cause === 'gun') {
+      div.textContent = `[SİLAH] ${ev.victimName} ◄ ${ev.killerName || '?'} VURDU`;
+    } else if (ev.cause === 'shield_bash') {
+      div.textContent = `[KALKAN] ${ev.victimName} ◄ ${ev.killerName || '?'} ÇARPTI`;
+    } else if (ev.cause === 'sawblade') {
+      div.textContent = ev.killerName
+        ? `[BIÇAK] ${ev.victimName} ◄ ${ev.killerName} BIÇAĞA İTTİ`
+        : `[BIÇAK] ${ev.victimName} TESTERE İLE ELENDİ`;
+    } else if (ev.cause === 'zombie') {
+      div.textContent = `[ZOMBİ] ${ev.victimName} YAKALANDI!`;
+    } else if (ev.cause === 'laser') {
+      div.textContent = ev.killerName
+        ? `[LAZER] ${ev.victimName} ◄ ${ev.killerName} LAZERE İTTİ`
+        : `[LAZER] ${ev.victimName} LAZERLE ELENDİ`;
     } else {
       div.textContent = ev.killerName
         ? `[ELENDİ] ${ev.victimName} ◄ ${ev.killerName} İTTİ`
@@ -1255,8 +1601,12 @@ class MakinePartisiApp {
     $('#round-end-label').textContent = `TUR ${msg.round} / ${msg.totalRounds}`;
     const reasonMap = {
       LAST_SURVIVOR: 'SON HAYATTA KALAN ÖZNE BELİRLENDİ',
+      DRAW: 'BERABERLİK — SON ÖZNELER AYNI ANDA ELENDİ',
       THRESHOLD_SURVIVED: 'KARO EŞİĞİ TAMAMLANDI — HAYATTA KALANLAR KAZANDI',
       TIME_SURVIVED: 'SÜRE DOLDU — HAYATTA KALANLAR KAZANDI',
+      ZOMBIES_WIN: 'TÜM ÖZNELER YAKALANDI — ZOMBİLER KAZANDI!',
+      NO_BUTTON_PRESSED: '90 SANİYE DOLDU — HİÇ KİMSE DÜĞMEYE ULAŞAMADI',
+      ALL_ESCAPED: 'TÜM ÖZNELER DÜĞMEYE ULAŞTI!',
       ALL_ELIMINATED: 'TÜM ÖZNELER İMHA EDİLDİ',
     };
     $('#round-end-headline').textContent = reasonMap[msg.result.reason] || 'TUR TAMAMLANDI';
@@ -1267,9 +1617,17 @@ class MakinePartisiApp {
     for (const s of msg.result.standings) {
       const tr = document.createElement('tr');
       if (s.alive) tr.className = 'winner-row';
+      const statusHtml =
+        s.status === 'escaped'
+          ? `<span style="color:var(--green)">DÜĞME #${s.pressOrder}</span>`
+          : s.status === 'caught'
+          ? '<span class="danger-text">YAKALANDI</span>'
+          : s.alive
+          ? '<span style="color:var(--green)">HAYATTA</span>'
+          : '<span class="danger-text">ELENDİ</span>';
       tr.innerHTML = `
         <td><strong>${this.escapeHtml(s.name)}</strong>${s.isBot ? ' <span class="dim">[BOT]</span>' : ''}</td>
-        <td>${s.alive ? '<span style="color:var(--green)">HAYATTA</span>' : '<span class="danger-text">ELENDİ</span>'}</td>
+        <td>${statusHtml}</td>
         <td>${s.eliminations}</td>
         <td>${s.survivedTime}s</td>
         <td>+${s.roundPoints}</td>

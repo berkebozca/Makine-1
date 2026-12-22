@@ -60,7 +60,7 @@ function createPlayerState(p, sx, sy, sz, yaw) {
     speedMult: 1.0,
     carryVx: 0,
     carryVz: 0,
-    input: { moveX: 0, moveZ: 0, jump: false, shove: false, dash: false, taunt: false },
+    input: { moveX: 0, moveZ: 0, jump: false, shove: false, attackHeld: false, dash: false, taunt: false, interact: false },
     botState: {
       rethinkTimer: Math.random() * 0.2,
       targetX: sx,
@@ -80,8 +80,10 @@ function applyClientInput(p, input) {
   p.input.moveZ = mag > 1 ? mz / mag : mz;
   if (input.jump) p.input.jump = true;
   if (input.shove) p.input.shove = true;
+  p.input.attackHeld = !!input.attackHeld;
   if (input.dash) p.input.dash = true;
   if (input.taunt) p.input.taunt = true;
+  if (input.interact) p.input.interact = true;
 }
 
 /**
@@ -168,13 +170,18 @@ function stepPlayerPhysics(p, dt, env) {
   }
   p.input.dash = false;
 
-  // Shove action
-  if (p.input.shove && p.shoveCd <= 0 && p.staggerTimer <= 0) {
-    p.shoveCd = 1.25;
-    p.shoveAnim = 0.28;
-    performShove(p, env);
+  // Attack / Shove action (modes can override via env.onAttack without affecting existing modes)
+  if (env.onAttack) {
+    env.onAttack(p, dt);
+    p.input.shove = false;
+  } else {
+    if (p.input.shove && p.shoveCd <= 0 && p.staggerTimer <= 0) {
+      p.shoveCd = 1.25;
+      p.shoveAnim = 0.28;
+      performShove(p, env);
+    }
+    p.input.shove = false;
   }
-  p.input.shove = false;
 
   // Jump execution — strictly disallowed in mid-air (no double jump!)
   if (p.jumpBufferTimer > 0 && !p.hasJumped && (p.grounded || p.coyoteTimer > 0) && p.staggerTimer <= 0) {
@@ -444,6 +451,7 @@ module.exports = {
   createPlayerState,
   applyClientInput,
   stepPlayerPhysics,
+  performShove,
   resolvePlayerCollisions,
   serializePlayerSnapshot,
 };

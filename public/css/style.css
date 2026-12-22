@@ -124,7 +124,7 @@ body {
 /* Toast Notifications */
 #toast-container {
   position: fixed;
-  top: 16px;
+  top: 88px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 120;
@@ -132,6 +132,8 @@ body {
   flex-direction: column;
   gap: 6px;
   pointer-events: none;
+  max-width: min(460px, 60vw);
+  text-align: center;
 }
 
 .toast {
@@ -926,6 +928,26 @@ kbd {
   color: #ffc5c2;
 }
 
+.interact-prompt {
+  position: absolute;
+  bottom: 138px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  border: 2px solid var(--red);
+  color: #ffe8e6;
+  background: rgba(58, 12, 10, 0.92);
+  font-size: 14px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 0 22px rgba(255, 59, 48, 0.55);
+  animation: blink 0.7s steps(2, start) infinite;
+  pointer-events: none !important;
+}
+
 .spectate-bar {
   position: absolute;
   bottom: 84px;
@@ -1365,6 +1387,178 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* Hide mouse cursor during active gameplay (shown again on ESC menu / blur) */
+body.hide-cursor,
+body.hide-cursor * {
+  cursor: none !important;
+}
+
+/* Weapon Rain HUD Panel */
+.weapon-hud-panel {
+  position: absolute;
+  top: 84px;
+  left: 14px;
+  width: 248px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--amber);
+  pointer-events: none !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wh-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.wh-hp-label {
+  color: var(--green);
+}
+
+.wh-lives {
+  color: #ff6961;
+  letter-spacing: 2px;
+  font-size: 13px;
+}
+
+.wh-hp-bar {
+  height: 9px;
+  background: #0c140e;
+  border: 1px solid var(--border-dim);
+}
+
+.wh-hp-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--green);
+  transition: width 0.08s linear, background-color 0.12s linear;
+}
+
+.wh-hp-fill.mid {
+  background: var(--amber);
+}
+
+.wh-hp-fill.low {
+  background: var(--red);
+}
+
+.wh-equip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+
+.wh-equip-badge {
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: bold;
+  border: 1px solid var(--border-dim);
+}
+
+.wh-equip-badge.none {
+  color: var(--text-dim);
+}
+
+.wh-equip-badge.sword {
+  color: #5ee6ff;
+  border-color: #5ee6ff;
+  background: rgba(40, 140, 190, 0.22);
+}
+
+.wh-equip-badge.gun {
+  color: #ffb536;
+  border-color: #ffb536;
+  background: rgba(190, 110, 20, 0.22);
+}
+
+.wh-equip-badge.shield {
+  color: #48f5a2;
+  border-color: #48f5a2;
+  background: rgba(30, 150, 95, 0.22);
+}
+
+.wh-shield-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+}
+
+.wh-shield-pips {
+  display: flex;
+  gap: 3px;
+  flex: 1;
+}
+
+.wh-shield-pips .pip {
+  flex: 1;
+  height: 8px;
+  background: #142219;
+  border: 1px solid rgba(72, 245, 162, 0.35);
+}
+
+.wh-shield-pips .pip.active {
+  background: #48f5a2;
+  box-shadow: 0 0 6px rgba(72, 245, 162, 0.45);
+}
+
+.wh-shield-pips .pip.active.gun {
+  background: #ffb536;
+  border-color: #ffb536;
+  box-shadow: 0 0 6px rgba(255, 181, 54, 0.45);
+}
+
+.wh-shield-pips .pip.active.sword {
+  background: #5ee6ff;
+  border-color: #5ee6ff;
+  box-shadow: 0 0 6px rgba(94, 230, 255, 0.45);
+}
+
+.wh-shield-text {
+  color: #48f5a2;
+  font-weight: bold;
+  min-width: 24px;
+  text-align: right;
+}
+
+.wh-shield-text.gun {
+  color: #ffb536;
+}
+
+.wh-shield-text.sword {
+  color: #5ee6ff;
+}
+
+.wh-cd-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+}
+
+.wh-cd-bar {
+  flex: 1;
+  height: 6px;
+  background: #0c140e;
+  border: 1px solid var(--border-dim);
+}
+
+.wh-cd-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--amber);
+  transition: width 0.05s linear;
+}
+
+.wh-cd-fill.ready {
+  background: var(--green);
 }
 
 @media (max-width: 820px) {

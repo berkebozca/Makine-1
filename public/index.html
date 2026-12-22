@@ -55,7 +55,7 @@
           <span class="idx">03</span> DENEY ÖZNESİ ÖZELLEŞTİR
         </button>
         <button class="term-btn" data-action="open-archive">
-          <span class="idx">04</span> SİMÜLASYON ARŞİVİ <span class="badge">3/15</span>
+          <span class="idx">04</span> SİMÜLASYON ARŞİVİ <span class="badge">7/15</span>
         </button>
         <button class="term-btn" data-action="open-settings">
           <span class="idx">05</span> AYARLAR
@@ -245,10 +245,14 @@
           <div class="panel-mini-head">
             <span>MİNİ OYUN:
               <select id="lobby-game-select" class="term-select compact">
-                <option value="rotation">KARIŞIK ROTASYON (3 OYUN)</option>
+                <option value="rotation">KARIŞIK ROTASYON (7 OYUN)</option>
                 <option value="stable_footing">#01 SAĞLAM BASMA</option>
                 <option value="moving_platforms">#02 HAREKETLİ PLATFORMLAR</option>
                 <option value="hot_bomb">#03 BOMBA SENDE</option>
+                <option value="weapon_rain">#04 SİLAH YAĞMURU</option>
+                <option value="deadly_ricochet">#05 ÖLÜMCÜL SEKME</option>
+                <option value="maze_survival">#06 LABİRENT</option>
+                <option value="laser_arena">#07 LAZER ARENASI</option>
               </select>
             </span>
             <span id="lobby-player-count" class="badge">1 / 5 ÖZNE</span>
@@ -360,9 +364,36 @@
       <div id="hud-killfeed" class="killfeed"></div>
     </div>
 
+    <div id="hud-interact-prompt" class="interact-prompt crt-panel hidden">
+      <kbd>E</kbd> MERKEZ DÜĞMEYE BAS!
+    </div>
+
     <div id="hud-spectate-bar" class="spectate-bar crt-panel hidden">
       <span class="danger-text">ELENDİNİZ</span> · İZLENEN ÖZNE: <strong id="spectate-name">---</strong>
       <span class="dim">([A / D] KAMERA DEĞİŞTİR)</span>
+    </div>
+
+    <div id="hud-weapon-panel" class="weapon-hud-panel crt-panel hidden">
+      <div class="wh-row">
+        <span id="wh-hp-label" class="wh-hp-label">CAN: 100%</span>
+        <span id="wh-lives" class="wh-lives">♥ ♥</span>
+      </div>
+      <div class="wh-hp-bar"><div id="wh-hp-fill" class="wh-hp-fill"></div></div>
+      <div class="wh-equip-row">
+        <span class="dim">EKİPMAN:</span>
+        <span id="wh-equip-badge" class="wh-equip-badge none">EKİPMAN YOK</span>
+      </div>
+      <div id="wh-shield-row" class="wh-shield-row hidden">
+        <span id="wh-dur-label" class="dim">KALKAN:</span>
+        <div id="wh-shield-pips" class="wh-shield-pips">
+          <span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span>
+        </div>
+        <span id="wh-shield-text" class="wh-shield-text">5/5</span>
+      </div>
+      <div id="wh-cd-row" class="wh-cd-row hidden">
+        <span id="wh-cd-label" class="dim">DOLUM:</span>
+        <div class="wh-cd-bar"><div id="wh-cd-fill" class="wh-cd-fill"></div></div>
+      </div>
     </div>
 
     <div class="hud-bottom-center">
@@ -377,7 +408,7 @@
       <div class="ability-box crt-panel">
         <div class="ab-head">
           <kbd id="hud-key-shove">F</kbd>
-          <span>İTME</span>
+          <span id="hud-lbl-shove">İTME</span>
         </div>
         <div class="ab-bar"><div id="bar-shove" class="ab-fill"></div></div>
       </div>
@@ -452,14 +483,15 @@
   <div id="modal-archive" class="modal hidden">
     <div class="modal-window wide crt-panel">
       <div class="modal-header">
-        <span>SİMÜLASYON ARŞİVİ // TESİS-09 PROTOKOL LİSTESİ (3/15 AKTİF)</span>
+        <span>SİMÜLASYON ARŞİVİ // TESİS-09 PROTOKOL LİSTESİ (7/15 AKTİF)</span>
         <button class="icon-close" data-close-modal>&times;</button>
       </div>
       <div class="modal-body">
         <p class="hint">
-          Prototipte <strong>#01 SAĞLAM BASMA</strong>, <strong>#02 HAREKETLİ PLATFORMLAR</strong> ve
-          <strong>#03 BOMBA SENDE</strong> 5 kişilik olarak tamamen oynanabilir durumdadır.
-          Lobiden tek oyun seçebilir veya 3 oyunu karışık rotasyonda oynayabilirsin.
+          Prototipte <strong>#01 SAĞLAM BASMA</strong>, <strong>#02 HAREKETLİ PLATFORMLAR</strong>,
+          <strong>#03 BOMBA SENDE</strong>, <strong>#04 SİLAH YAĞMURU</strong>,
+          <strong>#05 ÖLÜMCÜL SEKME</strong>, <strong>#06 LABİRENT</strong> ve <strong>#07 LAZER ARENASI</strong> 5 kişilik olarak tamamen oynanabilir durumdadır.
+          Lobiden tek oyun seçebilir veya 7 oyunu karışık rotasyonda oynayabilirsin.
         </p>
         <div id="archive-grid" class="archive-grid"></div>
       </div>
@@ -633,6 +665,10 @@
             <li><strong>#01 Sağlam Basma:</strong> Çöken 7×7 çelik karolar üzerinde hayatta kal.</li>
             <li><strong>#02 Hareketli Platformlar:</strong> Sürekli dönen, kayan ve küçülen hidrolik platformlar arasında zıplayarak düşmeden son kalan ol.</li>
             <li><strong>#03 Bomba Sende:</strong> Süresi dolmadan kırmızı bombayı başka bir özneye temas ederek veya iterek aktar; süre bittiğinde elinde tutan elenir!</li>
+            <li><strong>#04 Silah Yağmuru:</strong> Her 5 saniyede bir gökten <strong>Kılıç</strong> (3 vuruş, 7 hak, itme yok), <strong>Otomatik Silah</strong> (1 mermi/sn, 2 vuruş, 5 mermi, hafif itme) veya <strong>Kalkan</strong> (5 hasar koruma, 7 vuruş, sınırsız itme) düşer!</li>
+            <li><strong>#05 Ölümcül Sekme:</strong> Dar beton hücrede duvarlardan ve merkez sütundan seken testere bıçaklarından kaç, <strong>BOŞLUK</strong> ile üzerlerinden atla ve rakiplerini bıçaklara it!</li>
+            <li><strong>#06 Labirent:</strong> 90 saniye içinde merkezdeki kırmızı düğmeye ulaşıp <strong>E</strong> ile bas; her basışta başlangıç noktasında 1 zombi doğar (en fazla 4) ve kırmızı havai fişek patlar!</li>
+            <li><strong>#07 Lazer Arenası:</strong> Yuvarlak arenada her 10 saniyede hızlanan ve çeşitlenen lazer desenlerinden kaç! <strong>Sarı/camgöbeği alçak ışın ve halkaların üzerinden BOŞLUK ile zıpla</strong>; kırmızı duvar/çapraz/nişancı ışınlarından kaç. 2+ kişi kalırsa tur 90. saniyede biter!</li>
           </ul>
         </div>
         <div class="guide-section">
