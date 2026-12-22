@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAKİNE PARTİSİ // 5 Kişilik Endüstriyel Simülasyon</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/three.module.js"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- Live 3D PS1/CRT WebGL Viewport -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Subtle UI Scanline & Vignette Overlay (Syncs with CRT Setting) -->
+  <div id="ui-crt-overlay"></div>
+
+  <!-- Optional Live FPS & Resolution Monitor -->
+  <div id="fps-badge" class="hidden">FPS: -- // 480×360</div>
+
+  <!-- Global Terminal Toast Notifications -->
+  <div id="toast-container"></div>
+
+  <!-- ==================== BOOT / CRT WARM-UP SCREEN ==================== -->
+  <div id="screen-boot" class="screen active">
+    <div class="boot-box">
+      <div class="boot-header">MAKİNE SİSTEMİ BIOS v2.54 // TESİS-09</div>
+      <pre id="boot-log"></pre>
+      <div class="boot-prompt">[ DEVAM ETMEK İÇİN TIKLAYIN VEYA BİR TUŞA BASIN ]</div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN MENU ==================== -->
+  <div id="screen-menu" class="screen">
+    <div class="menu-sidebar crt-panel">
+      <div class="brand-block">
+        <div class="brand-tag">TESİS-09 // PROTOKOL v0.1</div>
+        <h1 class="brand-title">MAKİNE<br />PARTİSİ</h1>
+        <div class="brand-sub">5 KİŞİLİK ENDÜSTRİYEL SİMÜLASYON</div>
+      </div>
+
+      <nav class="menu-nav">
+        <button class="term-btn primary" data-action="open-online">
+          <span class="idx">01</span> ÇEVRİMİÇİ OYNA <span class="badge">5 KİŞİ</span>
+        </button>
+        <button class="term-btn" data-action="quick-solo">
+          <span class="idx">02</span> BOTLARLA HIZLI BAŞLAT
+        </button>
+        <button class="term-btn" data-action="open-customize">
+          <span class="idx">03</span> DENEY ÖZNESİ ÖZELLEŞTİR
+        </button>
+        <button class="term-btn" data-action="open-archive">
+          <span class="idx">04</span> SİMÜLASYON ARŞİVİ <span class="badge">3/15</span>
+        </button>
+        <button class="term-btn" data-action="open-settings">
+          <span class="idx">05</span> AYARLAR
+        </button>
+        <button class="term-btn" data-action="open-guide">
+          <span class="idx">06</span> KONTROLLER &amp; DAVET REHBERİ
+        </button>
+      </nav>
+
+      <div class="menu-footer">
+        <div class="status-row">
+          <span id="conn-dot" class="dot offline"></span>
+          <span id="conn-text">SUNUCUYA BAĞLANIYOR...</span>
+          <span id="ping-text">-- ms</span>
+        </div>
+        <div class="status-row dim">
+          <span>AKTİF ÖZNE: <strong id="menu-player-name">ÖZNE-01</strong></span>
+          <span>PROTOTİP #01</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu-corner-stamp">
+      <div>KAMERA-04 // DENEY ODASI</div>
+      <div id="live-clock">00:00:00</div>
+    </div>
+  </div>
+
+  <!-- ==================== ONLINE PLAY MODAL (CREATE / JOIN) ==================== -->
+  <div id="modal-online" class="modal hidden">
+    <div class="modal-window crt-panel">
+      <div class="modal-header">
+        <span>ÇEVRİMİÇİ BAĞLANTI // 5 ÖZNELİ ODA</span>
+        <button class="icon-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="server-bar">
+          <div class="server-bar-top">
+            <label class="field-label" style="margin:0;">MULTIPLAYER SUNUCU ADRESİ (İNTERNET / BULUT VEYA YEREL)</label>
+            <span id="online-server-status" class="badge">BAĞLANIYOR...</span>
+          </div>
+          <div class="server-bar-row">
+            <input id="server-url-input" class="term-input compact" type="text" placeholder="Örn: https://makine-partisi.onrender.com (boş = Yerel Sunucu)" />
+            <button id="btn-server-connect" class="mini-btn primary">BAĞLAN</button>
+            <button id="btn-server-local" class="mini-btn">YEREL</button>
+          </div>
+        </div>
+
+        <div class="online-grid">
+        <div class="sub-panel">
+          <h3>YENİ ODA OLUŞTUR</h3>
+          <p class="hint">En fazla 5 arkadaşınla (veya eksik yerlere yapay zekâ bot ekleyerek) oyna.</p>
+          <label class="field-label">DENEY ÖZNESİ ADIN</label>
+          <input id="online-name-input" class="term-input" type="text" maxlength="16" placeholder="ÖZNE-01" />
+
+          <label class="field-label">BAŞLANGIÇ MODU</label>
+          <select id="online-mode-select" class="term-select">
+            <option value="original">ORİJİNAL (3 Tur · Standart Kurallar)</option>
+            <option value="custom">ÖZEL (Tüm Kuralları Ayarla)</option>
+            <option value="arcade">ARKAD (Hızlı Başlangıç · Acımasız)</option>
+          </select>
+
+          <button id="btn-create-room" class="term-btn primary full">ODA KUR VE LOBİYE GİR</button>
+        </div>
+
+        <div class="sub-panel">
+          <h3>6 HANELİ KODLA KATIL</h3>
+          <p class="hint">Arkadaşından aldığın 6 haneli oda kodunu gir (ör. <code>7K4M9P</code>).</p>
+          <label class="field-label">6 HANELİ ODA KODU</label>
+          <input id="join-code-input" class="term-input upper" type="text" maxlength="6" placeholder="7K4M9P" />
+          <button id="btn-join-room" class="term-btn primary full">ODAYA BAĞLAN</button>
+
+          <div class="lan-info-box">
+            <div class="lan-title">AKTİF SUNUCU / YEREL AĞ BİLGİSİ</div>
+            <div id="lan-addresses-list" class="lan-list">Yükleniyor...</div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AVATAR CUSTOMIZATION STUDIO ==================== -->
+  <div id="screen-customize" class="screen">
+    <div class="customize-panel crt-panel">
+      <div class="panel-title-bar">
+        <span>DENEY ÖZNESİ KALİBRASYONU</span>
+        <span class="tag">3D ÖNİZLEME</span>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">ÖZNE TANIMLAYICI ADI</label>
+        <input id="custom-name-input" class="term-input" type="text" maxlength="16" />
+      </div>
+
+      <div class="selector-row">
+        <span class="field-label">BAŞLIK / ŞAPKA / GÖZLÜK</span>
+        <div class="stepper">
+          <button class="step-btn" data-avatar-step="head" data-dir="-1">&lt;</button>
+          <span id="val-avatar-head" class="step-val">İŞÇİ BARETİ</span>
+          <button class="step-btn" data-avatar-step="head" data-dir="1">&gt;</button>
+        </div>
+      </div>
+
+      <div class="selector-row">
+        <span class="field-label">YÜZ İFADESİ (GÖZLER &amp; AĞIZ)</span>
+        <div class="stepper">
+          <button class="step-btn" data-avatar-step="expression" data-dir="-1">&lt;</button>
+          <span id="val-avatar-expression" class="step-val">DİKKATLİ</span>
+          <button class="step-btn" data-avatar-step="expression" data-dir="1">&gt;</button>
+        </div>
+      </div>
+
+      <div class="selector-row">
+        <span class="field-label">TULUM RENGİ (5 OYUNCU PALETİ)</span>
+        <div class="stepper">
+          <button class="step-btn" data-avatar-step="suitColor" data-dir="-1">&lt;</button>
+          <span id="val-avatar-suitColor" class="step-val">ÇELİK MAVİSİ</span>
+          <button class="step-btn" data-avatar-step="suitColor" data-dir="1">&gt;</button>
+        </div>
+      </div>
+
+      <div class="selector-row">
+        <span class="field-label">KIYAFET / TULUM STİLİ</span>
+        <div class="stepper">
+          <button class="step-btn" data-avatar-step="outfit" data-dir="-1">&lt;</button>
+          <span id="val-avatar-outfit" class="step-val">STANDART TULUM</span>
+          <button class="step-btn" data-avatar-step="outfit" data-dir="1">&gt;</button>
+        </div>
+      </div>
+
+      <div class="selector-row">
+        <span class="field-label">BOYUN TASMASI LED RENGİ</span>
+        <div class="stepper">
+          <button class="step-btn" data-avatar-step="visorColor" data-dir="-1">&lt;</button>
+          <span id="val-avatar-visorColor" class="step-val">FOSFOR YEŞİLİ</span>
+          <button class="step-btn" data-avatar-step="visorColor" data-dir="1">&gt;</button>
+        </div>
+      </div>
+
+      <div class="customize-actions">
+        <button id="btn-avatar-zoom" class="term-btn">KAMERA: YÜZ YAKINLAŞTIR</button>
+        <button id="btn-avatar-random" class="term-btn">RASTGELE ÖZNE</button>
+        <button id="btn-customize-done" class="term-btn primary">KAYDET VE DÖN</button>
+      </div>
+    </div>
+
+    <div class="drag-hint">‹ 3D MODELİ ÇEVİRMEK İÇİN SÜRÜKLEYİN ›</div>
+  </div>
+
+  <!-- ==================== 5-PLAYER LOBBY ==================== -->
+  <div id="screen-lobby" class="screen">
+    <!-- Top Header Strip -->
+    <div class="lobby-top crt-panel">
+      <div class="lobby-room-block">
+        <span class="dim">6 HANELİ ODA KODU:</span>
+        <strong id="lobby-room-code" class="code-big">000000</strong>
+        <button id="btn-copy-code" class="mini-btn">KODU KOPYALA</button>
+        <button id="btn-copy-link" class="mini-btn">DAVET LİNKİ</button>
+      </div>
+
+      <div class="lobby-mode-block">
+        <span class="dim">MOD:</span>
+        <div id="lobby-mode-tabs" class="segmented">
+          <button class="seg-btn" data-mode="original">ORİJİNAL</button>
+          <button class="seg-btn" data-mode="custom">ÖZEL</button>
+          <button class="seg-btn" data-mode="arcade">ARKAD</button>
+        </div>
+      </div>
+
+      <div class="lobby-top-actions">
+        <button id="btn-lobby-avatar" class="mini-btn">ÖZNEYİ DÜZENLE</button>
+        <button id="btn-lobby-settings" class="mini-btn">AYARLAR</button>
+        <button id="btn-leave-lobby" class="mini-btn danger">AYRIL</button>
+      </div>
+    </div>
+
+    <!-- Bottom Lobby Control Deck (Leaves center clear for the 5 3D Holding Booths!) -->
+    <div class="lobby-bottom">
+      <!-- 5 Subject Slots Strip -->
+      <div id="lobby-slots-grid" class="slots-grid"></div>
+
+      <!-- Lower Controls + Chat -->
+      <div class="lobby-lower-row">
+        <!-- Match & Rules Control Box -->
+        <div class="lobby-controls crt-panel">
+          <div class="panel-mini-head">
+            <span>MİNİ OYUN:
+              <select id="lobby-game-select" class="term-select compact">
+                <option value="rotation">KARIŞIK ROTASYON (3 OYUN)</option>
+                <option value="stable_footing">#01 SAĞLAM BASMA</option>
+                <option value="moving_platforms">#02 HAREKETLİ PLATFORMLAR</option>
+                <option value="hot_bomb">#03 BOMBA SENDE</option>
+              </select>
+            </span>
+            <span id="lobby-player-count" class="badge">1 / 5 ÖZNE</span>
+          </div>
+
+          <div id="custom-rules-box" class="rules-grid hidden">
+            <label>TUR SAYISI
+              <select id="rule-rounds" class="term-select compact">
+                <option value="1">1 TUR</option>
+                <option value="2">2 TUR</option>
+                <option value="3" selected>3 TUR</option>
+                <option value="5">5 TUR</option>
+                <option value="7">7 TUR</option>
+              </select>
+            </label>
+            <label>ZORLUK
+              <select id="rule-difficulty" class="term-select compact">
+                <option value="normal">NORMAL</option>
+                <option value="brutal">ACIMASIZ</option>
+              </select>
+            </label>
+            <label>KARO EŞİĞİ
+              <select id="rule-threshold" class="term-select compact">
+                <option value="0">SON KİŞİYE KADAR</option>
+                <option value="6">6 KARO</option>
+                <option value="9" selected>9 KARO</option>
+                <option value="12">12 KARO</option>
+              </select>
+            </label>
+            <label>İTME GÜCÜ
+              <select id="rule-shove" class="term-select compact">
+                <option value="0.8">DÜŞÜK</option>
+                <option value="1.0" selected>NORMAL</option>
+                <option value="1.35">YÜKSEK</option>
+                <option value="1.7">KAOS</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="lobby-rules-summary" class="rules-summary">
+            3 TUR · NORMAL ZORLUK · 9 KARO EŞİĞİ · 5 KİŞİLİK ARENA
+          </div>
+
+          <div class="lobby-btn-row">
+            <button id="btn-add-bot" class="term-btn compact host-only">+ BOT EKLE</button>
+            <button id="btn-remove-bot" class="term-btn compact host-only">- BOT ÇIKAR</button>
+            <button id="btn-toggle-ready" class="term-btn compact">HAZIR DEĞİL</button>
+            <button id="btn-start-match" class="term-btn primary compact host-only">SİMÜLASYONU BAŞLAT</button>
+          </div>
+        </div>
+
+        <!-- Lobby Terminal Chat -->
+        <div class="lobby-chat crt-panel">
+          <div class="panel-mini-head"><span>TELSİZ TERMİNALİ</span></div>
+          <div id="chat-messages" class="chat-messages"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" class="term-input compact" type="text" maxlength="140" placeholder="Mesaj yazıp Enter'a basın..." />
+            <button type="submit" class="mini-btn">GÖNDER</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SIMULATION BRIEFING OVERLAY ==================== -->
+  <div id="screen-briefing" class="screen">
+    <div class="briefing-card crt-panel">
+      <div class="briefing-tag"><span id="briefing-proto-tag">SİMÜLASYON PROTOKOLÜ #01</span> // <span id="briefing-round-label">TUR 1 / 3</span></div>
+      <h2 id="briefing-title" class="briefing-title">SAĞLAM BASMA</h2>
+      <div class="briefing-divider"></div>
+      <p id="briefing-desc" class="briefing-desc">
+        ALTINIZDAKİ ÇELİK KAROLAR SIRA İLE ÇÖKEREK BOŞLUĞA DÜŞECEK.<br />
+        <strong>AYAKTA KALAN SON ÖZNE OL</strong> VEYA HEDEF KARO EŞİĞİNE KADAR HAYATTA KAL.<br />
+        <span class="danger-text">UYARI: DİĞER DENEY ÖZNELERİNİ BOŞLUĞA İTMEK SERBESTTİR.</span>
+      </p>
+
+      <div class="briefing-keys">
+        <div class="key-chip"><kbd id="bk-move">WASD</kbd><span>HAREKET</span></div>
+        <div class="key-chip"><kbd id="bk-jump">BOŞLUK</kbd><span>ZIPLAMA</span></div>
+        <div class="key-chip"><kbd id="bk-shove">F / TIK</kbd><span>İTME / SABOTAJ</span></div>
+        <div class="key-chip"><kbd id="bk-dash">SHIFT</kbd><span>ATILMA</span></div>
+      </div>
+
+      <div class="briefing-countdown-row">
+        <span>BAŞLAMASINA:</span>
+        <strong id="briefing-countdown">5</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIVE GAMEPLAY HUD ==================== -->
+  <div id="screen-hud" class="screen">
+    <div class="hud-top-left crt-panel">
+      <div id="hud-sim-name" class="hud-sim-name">SİMÜLASYON #01 // SAĞLAM BASMA</div>
+      <div class="hud-stats-line">
+        <span id="hud-round">TUR 1/3</span>
+        <span>|</span>
+        <span id="hud-timer">00:00</span>
+        <span>|</span>
+        <span id="hud-tiles" class="amber">KARO: 49 (HEDEF: 9)</span>
+      </div>
+      <div id="hud-threshold-banner" class="threshold-banner hidden">
+        SON DİRENİŞ! HAYATTA KAL: <span id="hud-hold-time">4.5</span>s
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <div id="hud-vitals" class="vitals-list"></div>
+      <div id="hud-killfeed" class="killfeed"></div>
+    </div>
+
+    <div id="hud-spectate-bar" class="spectate-bar crt-panel hidden">
+      <span class="danger-text">ELENDİNİZ</span> · İZLENEN ÖZNE: <strong id="spectate-name">---</strong>
+      <span class="dim">([A / D] KAMERA DEĞİŞTİR)</span>
+    </div>
+
+    <div class="hud-bottom-center">
+      <div class="ability-box crt-panel">
+        <div class="ab-head">
+          <kbd id="hud-key-jump">BOŞLUK</kbd>
+          <span>ZIPLA</span>
+        </div>
+        <div class="ab-bar"><div id="bar-jump" class="ab-fill"></div></div>
+      </div>
+
+      <div class="ability-box crt-panel">
+        <div class="ab-head">
+          <kbd id="hud-key-shove">F</kbd>
+          <span>İTME</span>
+        </div>
+        <div class="ab-bar"><div id="bar-shove" class="ab-fill"></div></div>
+      </div>
+
+      <div class="ability-box crt-panel">
+        <div class="ab-head">
+          <kbd id="hud-key-dash">SHIFT</kbd>
+          <span>ATILMA</span>
+        </div>
+        <div class="ab-bar"><div id="bar-dash" class="ab-fill"></div></div>
+      </div>
+
+      <div class="ability-box crt-panel">
+        <div class="ab-head">
+          <kbd id="hud-key-taunt">E</kbd>
+          <span>SİNYAL</span>
+        </div>
+        <div class="ab-bar"><div id="bar-taunt" class="ab-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ROUND END REPORT ==================== -->
+  <div id="screen-round-end" class="screen">
+    <div class="report-card crt-panel">
+      <div class="briefing-tag">PERFORMANS DEĞERLENDİRMESİ // <span id="round-end-label">TUR 1 / 3</span></div>
+      <h2 id="round-end-headline" class="report-title">TUR TAMAMLANDI</h2>
+      <table class="term-table">
+        <thead>
+          <tr>
+            <th>ÖZNE</th>
+            <th>DURUM</th>
+            <th>SABOTAJ</th>
+            <th>SÜRE</th>
+            <th>TUR PUANI</th>
+            <th>TOPLAM</th>
+          </tr>
+        </thead>
+        <tbody id="round-end-tbody"></tbody>
+      </table>
+      <div class="report-footer">
+        SONRAKİ TUR YÜKLENİYOR... <strong id="round-next-timer">5</strong>s
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MATCH END PODIUM REPORT ==================== -->
+  <div id="screen-match-end" class="screen">
+    <div class="report-card crt-panel podium-card">
+      <div class="briefing-tag">DENEY SONUÇ RAPORU // NİHAİ SIRALAMA</div>
+      <h2 id="match-winner-title" class="report-title">KAZANAN: ÖZNE-01</h2>
+      <table class="term-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>DENEY ÖZNESİ</th>
+            <th>TOPLAM PUAN</th>
+          </tr>
+        </thead>
+        <tbody id="match-end-tbody"></tbody>
+      </table>
+      <div class="report-actions">
+        <button id="btn-play-again" class="term-btn primary host-only">TEKRAR OYNA</button>
+        <button id="btn-return-lobby" class="term-btn host-only">LOBİYE DÖN</button>
+        <button id="btn-match-leave" class="term-btn danger">ANA MENÜ</button>
+      </div>
+      <div id="match-wait-host" class="dim hidden">Oda yöneticisinin kararı bekleniyor...</div>
+    </div>
+  </div>
+
+  <!-- ==================== SIMULATION ARCHIVE MODAL (1/15 ROSTER) ==================== -->
+  <div id="modal-archive" class="modal hidden">
+    <div class="modal-window wide crt-panel">
+      <div class="modal-header">
+        <span>SİMÜLASYON ARŞİVİ // TESİS-09 PROTOKOL LİSTESİ (3/15 AKTİF)</span>
+        <button class="icon-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint">
+          Prototipte <strong>#01 SAĞLAM BASMA</strong>, <strong>#02 HAREKETLİ PLATFORMLAR</strong> ve
+          <strong>#03 BOMBA SENDE</strong> 5 kişilik olarak tamamen oynanabilir durumdadır.
+          Lobiden tek oyun seçebilir veya 3 oyunu karışık rotasyonda oynayabilirsin.
+        </p>
+        <div id="archive-grid" class="archive-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL (GRAPHICS / AUDIO / GAMEPLAY) ==================== -->
+  <div id="modal-settings" class="modal hidden">
+    <div class="modal-window wide crt-panel">
+      <div class="modal-header">
+        <span>SİSTEM AYARLARI // CANLI UYGULAMA</span>
+        <button class="icon-close" data-close-modal>&times;</button>
+      </div>
+
+      <div class="settings-tabs">
+        <button class="tab-btn active" data-tab="graphics">GÖRÜNTÜ &amp; CRT</button>
+        <button class="tab-btn" data-tab="audio">SES</button>
+        <button class="tab-btn" data-tab="gameplay">OYNANIŞ &amp; TUŞLAR</button>
+      </div>
+
+      <div class="modal-body settings-body">
+        <!-- TAB 1: GRAPHICS & CRT -->
+        <div id="tab-graphics" class="tab-pane active">
+          <div class="setting-row">
+            <div>
+              <div class="s-label">İÇ ÇÖZÜNÜRLÜK ÖLÇEĞİ (PS1 PİKSELLEŞME)</div>
+              <div class="s-desc">Düşük değerler orijinal PS1 / Makine Partisi dokusunu güçlendirir.</div>
+            </div>
+            <select id="set-resolution" class="term-select compact">
+              <option value="320x240">320×240 (HAM PS1)</option>
+              <option value="480x360">480×360 (KLASİK RETRO)</option>
+              <option value="640x480">640×480 (ENDÜSTRİYEL)</option>
+              <option value="960x540">960×540 (KESKİN)</option>
+              <option value="native">TAM ÇÖZÜNÜRLÜK</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="s-label">CRT MONİTÖR FİLTRESİ</div>
+              <div class="s-desc">Tarama çizgileri, kromatik sapma ve tüplü monitör gölgelemesi.</div>
+            </div>
+            <input id="set-crtEnabled" type="checkbox" class="term-check" />
+          </div>
+
+          <div class="setting-row">
+            <div class="s-label">TARAMA ÇİZGİSİ YOĞUNLUĞU (<span id="lbl-scanline">52%</span>)</div>
+            <input id="set-scanlineIntensity" type="range" min="0" max="1" step="0.05" class="term-range" />
+          </div>
+
+          <div class="setting-row">
+            <div class="s-label">EKRAN EĞRİLİĞİ (<span id="lbl-curvature">24%</span>)</div>
+            <input id="set-curvature" type="range" min="0" max="0.7" step="0.04" class="term-range" />
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="s-label">BAYER DİTHERİNG &amp; RENK BANTLAMA</div>
+              <div class="s-desc">Retro 4×4 düzenli dithering matrisi.</div>
+            </div>
+            <input id="set-ditherEnabled" type="checkbox" class="term-check" />
+          </div>
+
+          <div class="setting-row">
+            <div class="s-label">RENK DERİNLİĞİ</div>
+            <select id="set-colorDepth" class="term-select compact">
+              <option value="16">4-BİT (SERT PS1)</option>
+              <option value="32">5-BİT (KLASİK)</option>
+              <option value="64">6-BİT (YUMUŞAK)</option>
+              <option value="256">TAM RENK</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="s-label">PS1 VERTEX TİTREMESİ</div>
+              <div class="s-desc">3D köşe noktalarını tam sayı ızgarasına kilitleyerek PS1 poligon titremesi üretir.</div>
+            </div>
+            <input id="set-vertexSnap" type="checkbox" class="term-check" />
+          </div>
+
+          <div class="setting-row">
+            <div class="s-label">FİLM GRENİ &amp; PARAZİT (<span id="lbl-grain">20%</span>)</div>
+            <input id="set-grainIntensity" type="range" min="0" max="0.8" step="0.05" class="term-range" />
+          </div>
+
+          <div class="setting-row">
+            <div class="s-label">KAMERA SALLANTISI</div>
+            <input id="set-screenShake" type="checkbox" class="term-check" />
+          </div>
+
+          <div class="setting-row">
+            <div class="s-label">FPS &amp; ÇÖZÜNÜRLÜK GÖSTERGESİ</div>
+            <input id="set-showFps" type="checkbox" class="term-check" />
+          </div>
+
+          <div class="setting-row">
+            <div class="s-label">TAM EKRAN MODU</div>
+            <button id="btn-fullscreen" class="mini-btn">TAM EKRAN AÇ / KAPAT</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: AUDIO -->
+        <div id="tab-audio" class="tab-pane">
+          <div class="setting-row">
+            <div class="s-label">ANA SES SEVİYESİ (<span id="lbl-masterVolume">80%</span>)</div>
+            <input id="set-masterVolume" type="range" min="0" max="1" step="0.05" class="term-range" />
+          </div>
+          <div class="setting-row">
+            <div class="s-label">ENDÜSTRİYEL AMBİYANS / MÜZİK (<span id="lbl-musicVolume">50%</span>)</div>
+            <input id="set-musicVolume" type="range" min="0" max="1" step="0.05" class="term-range" />
+          </div>
+          <div class="setting-row">
+            <div class="s-label">EFEKT SESLERİ (<span id="lbl-sfxVolume">85%</span>)</div>
+            <input id="set-sfxVolume" type="range" min="0" max="1" step="0.05" class="term-range" />
+          </div>
+          <div class="setting-row">
+            <div class="s-label">TERMİNAL ARAYÜZ SESLERİ (<span id="lbl-uiVolume">75%</span>)</div>
+            <input id="set-uiVolume" type="range" min="0" max="1" step="0.05" class="term-range" />
+          </div>
+        </div>
+
+        <!-- TAB 3: GAMEPLAY & KEYBINDS -->
+        <div id="tab-gameplay" class="tab-pane">
+          <div class="setting-row">
+            <div class="s-label">VARSAYILAN ÖZNE ADI</div>
+            <input id="set-playerName" type="text" maxlength="16" class="term-input compact" />
+          </div>
+          <div class="setting-row">
+            <div class="s-label">KAMERA AÇISI</div>
+            <select id="set-cameraMode" class="term-select compact">
+              <option value="classic">KLASİK GÖZETİM KAMERASI</option>
+              <option value="close">YAKIN TAKİP KAMERASI</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div class="s-label">PARÇALANMA / KIVILCIM EFEKTİ</div>
+            <select id="set-goreLevel" class="term-select compact">
+              <option value="high">YÜKSEK (KLASİK)</option>
+              <option value="reduced">AZALTILMIŞ</option>
+            </select>
+          </div>
+
+          <div class="keybinds-title">TUŞ ATAMALARI (DEĞİŞTİRMEK İÇİN TIKLAYIP YENİ TUŞA BASIN)</div>
+          <div id="keybinds-list" class="keybinds-grid"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-reset-settings" class="mini-btn danger">VARSAYILANA SIFIRLA</button>
+        <button class="mini-btn primary" data-close-modal>KAPAT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONTROLS & 5-PLAYER INVITE GUIDE MODAL ==================== -->
+  <div id="modal-guide" class="modal hidden">
+    <div class="modal-window wide crt-panel">
+      <div class="modal-header">
+        <span>KONTROLLER &amp; 5 KİŞİ ARKADAŞLA OYNAMA REHBERİ</span>
+        <button class="icon-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body guide-body">
+        <div class="guide-section">
+          <h3>ORTAK KONTROLLER &amp; 3 OYNANABİLİR MİNİ OYUN</h3>
+          <ul>
+            <li><strong>Hareket (WASD / Ok Tuşları):</strong> Karakter daima hareket ettiği yöne akıcı biçimde döner ve durduğunda son yönüne bakmaya devam eder.</li>
+            <li><strong>Zıplama (BOŞLUK / Space):</strong> Boşlukların, hareketli platformların ve sandıkların üzerinden atla. Havada yön kontrolü devam eder (çift zıplama yoktur).</li>
+            <li><strong>İtme / Sabotaj (F veya Sol Tık):</strong> Rakipleri boşluğa it veya elindeki bombayı sertçe aktar (+40 Sabotaj Puanı).</li>
+            <li><strong>Atılma / Dash (SHIFT veya Sağ Tık):</strong> Kısa mesafeli hız patlaması. <strong>Sinyal (E):</strong> Telsiz alayı.</li>
+            <li><strong>#01 Sağlam Basma:</strong> Çöken 7×7 çelik karolar üzerinde hayatta kal.</li>
+            <li><strong>#02 Hareketli Platformlar:</strong> Sürekli dönen, kayan ve küçülen hidrolik platformlar arasında zıplayarak düşmeden son kalan ol.</li>
+            <li><strong>#03 Bomba Sende:</strong> Süresi dolmadan kırmızı bombayı başka bir özneye temas ederek veya iterek aktar; süre bittiğinde elinde tutan elenir!</li>
+          </ul>
+        </div>
+        <div class="guide-section">
+          <h3>5 ARKADAŞLA ÇEVRİMİÇİ NASIL OYNANIR?</h3>
+          <ol>
+            <li><strong>Aynı Wi-Fi / LAN veya Radmin VPN / Hamachi / Tailscale:</strong> Sunucuyu açan kişi <code>http://&lt;IP_ADRESİ&gt;:3000</code> adresini 4 arkadaşıyla paylaşır.</li>
+            <li><strong>İnternet Üzerinden (Port Açmadan):</strong> Bilgisayarda <code>npx cloudflared tunnel --url http://localhost:3000</code> (veya <code>ngrok http 3000</code>) çalıştırıp çıkan herkese açık linki arkadaşlarına at.</li>
+            <li>Oda kurup <strong>DAVET LİNKİ</strong> butonuna bastığında oda kodu otomatik eklenir; arkadaşların tıklayıp anında 5 kişilik lobiye katılır!</li>
+          </ol>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="mini-btn primary" data-close-modal>ANLADIM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== IN-GAME PAUSE OVERLAY (ESC) ==================== -->
+  <div id="modal-pause" class="modal hidden">
+    <div class="modal-window narrow crt-panel">
+      <div class="modal-header">
+        <span>SİMÜLASYON DURAKLATILDI</span>
+        <button class="icon-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body pause-stack">
+        <button id="btn-pause-resume" class="term-btn primary full">DEVAM ET</button>
+        <button id="btn-pause-settings" class="term-btn full">AYARLAR (GÖRÜNTÜ / SES)</button>
+        <button id="btn-pause-lobby" class="term-btn full host-only">LOBİYE DÖN (YÖNETİCİ)</button>
+        <button id="btn-pause-quit" class="term-btn danger full">ODADAN ÇIK VE ANA MENÜYE DÖN</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
